@@ -1,7 +1,7 @@
 """Fill IRS Form 8825 (Rev. December 2025) from SlowBooks' P&L by Class.
 
-  fill_8825.py <pl_by_class.csv> <config.json> <out.pdf> [--form f8825.pdf] [--flatten] [--font form]
-  fill_8825.py --labels <out.pdf> [--form f8825.pdf]
+  taxform 8825 <pl_by_class.csv> <config.json> <out.pdf> [--form f8825.pdf] [--flatten] [--font form]
+  taxform 8825 --labels <out.pdf> [--form f8825.pdf]
 
 pl_by_class.csv  SlowBooks' P&L by Class saved as CSV in the long layout (one row per
                  account and class): Reports > P&L by Class for the tax year, or
@@ -301,7 +301,8 @@ def label_values(m: dict) -> dict:
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(prog="taxform 8825", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pl", nargs="?")
     ap.add_argument("config", nargs="?")
     ap.add_argument("out", nargs="?")

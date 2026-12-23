@@ -1,9 +1,11 @@
 # Your own figures and filled forms: never commit them
+filings/
 *.pdf
 *.csv
 *.json
 *.png
-!**/examples/*.example.json
+*-worksheet*.txt
+!**/examples/**/*.json
 !**/examples/*.example.csv
 
 .venv/

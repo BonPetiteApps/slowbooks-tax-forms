@@ -10,13 +10,17 @@ import gather_941 as g
 EX = pathlib.Path(__file__).parent / "examples"
 
 
+COMPANY = json.loads((EX / "941-2026-Q1" / "inputs.json").read_text())["company"]
+
+
 def load(name):
-    return json.loads((EX / f"{name}.example.json").read_text(), parse_float=D)
+    return json.loads((EX / "api" / f"{name}.json").read_text(), parse_float=D)
 
 
 def build(**inputs):
-    data, _ = g.gather(load("941-figures"), load("payroll"), load("settings"))
-    vals, warn = f.build_values(data, {"deposit_schedule": "monthly", "deposits": "3582.39", **inputs})
+    data = g.gather(load("tax-forms-941"), load("payroll"))
+    inputs = {"deposit_schedule": "monthly", "deposits": "3582.39", "company": COMPANY, **inputs}
+    vals, warn = f.build_values(data, inputs)
     fields = {**f.AMOUNT_FIELDS, **f.MONTH_FIELDS}
     return {k: vals.get(a, "") + "." + vals.get(b, "") for k, (a, b) in fields.items()}, warn
 
@@ -45,16 +49,22 @@ class Inputs(unittest.TestCase):
         self.assertIn('"signer": {"name"', warn[0])
 
     def test_unknown_name_in_a_group_is_said(self):
-        self.assertEqual(len(build(signer={"nmae": "x"}, company={"town": "y"})[1]), 2)
+        self.assertEqual(len(build(signer={"nmae": "x"}, company={**COMPANY, "town": "y"})[1]), 2)
 
     def test_null_is_the_same_as_left_out(self):
-        nulls = dict.fromkeys(("overpayment", "trade_name", "signer", "designee", "company", "lines"))
-        self.assertEqual(build(**nulls), build())
-        self.assertEqual(build(lines={"8": None}, company={"city": None}), build())
+        for blank in (None, "", " "):
+            self.assertEqual(build(**dict.fromkeys(("overpayment", "trade_name", "signer", "designee", "lines"), blank)),
+                             build())
+            self.assertEqual(build(lines={"8": blank}, designee={"name": blank}), build())
+        self.assertIn("company city not given", build(company={**COMPANY, "city": None})[1][0])
+
+    def test_starter_file_is_all_blank(self):
+        self.assertEqual(f.build_values(g.gather(load("tax-forms-941"), load("payroll")), f.STARTER),
+                         f.build_values(g.gather(load("tax-forms-941"), load("payroll")), {}))
 
     def test_amounts_as_people_type_them(self):
         self.assertEqual(build(deposits="$4,000.00")[0]["15"], "417.61")
-        for bad in ("12.3.4", "", "NaN"):
+        for bad in ("12.3.4", "x", "NaN"):
             with self.assertRaises(f.InputError):
                 build(deposits=bad)
 

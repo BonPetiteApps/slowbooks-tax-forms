@@ -1,0 +1,80 @@
+{
+  "read": "2026-04-10T09:00:00-07:00",
+  "from": "http://localhost:3001",
+  "company_file": null,
+  "slowbooks_version": "2.33.2",
+  "requests": [
+    "/api/tax-forms/941?year=2026&quarter=1",
+    "/api/payroll?skip=0&limit=50",
+    "/health"
+  ],
+  "form": {
+    "year": 2026,
+    "quarter": 1,
+    "num_employees": 2,
+    "num_stubs": 4,
+    "total_wages": "15800.0",
+    "federal_income_tax_withheld": "1164.99",
+    "social_security_wages": "15800.0",
+    "social_security_tax": "1959.2",
+    "social_security_tax_employee": "979.6",
+    "social_security_tax_employer": "979.6",
+    "medicare_wages": "15800.0",
+    "medicare_tax": "458.2",
+    "medicare_tax_employee": "229.1",
+    "medicare_tax_employer": "229.1",
+    "additional_medicare_wages": "0.0",
+    "additional_medicare_tax": "0.0",
+    "total_fica_tax": "2417.4",
+    "total_tax_before_adjustments": "3582.39",
+    "fractions_of_cents": "0.0",
+    "total_tax_liability": "3582.39"
+  },
+  "line1": 1,
+  "month_liability": [
+    "1275.73",
+    "1153.33",
+    "1153.33"
+  ],
+  "pay_runs": [
+    {
+      "id": 1,
+      "period_start": "2026-01-01",
+      "period_end": "2026-01-31",
+      "pay_date": "2026-01-31",
+      "in_quarter": true,
+      "federal_tax": "388.33",
+      "ss_tax": "359.6",
+      "employer_ss_tax": "359.6",
+      "medicare_tax": "84.1",
+      "employer_medicare_tax": "84.1",
+      "total": "1275.73"
+    },
+    {
+      "id": 2,
+      "period_start": "2026-02-01",
+      "period_end": "2026-02-28",
+      "pay_date": "2026-02-27",
+      "in_quarter": true,
+      "federal_tax": "388.33",
+      "ss_tax": "310.0",
+      "employer_ss_tax": "310.0",
+      "medicare_tax": "72.5",
+      "employer_medicare_tax": "72.5",
+      "total": "1153.33"
+    },
+    {
+      "id": 3,
+      "period_start": "2026-03-01",
+      "period_end": "2026-03-31",
+      "pay_date": "2026-03-31",
+      "in_quarter": true,
+      "federal_tax": "388.33",
+      "ss_tax": "310.0",
+      "employer_ss_tax": "310.0",
+      "medicare_tax": "72.5",
+      "employer_medicare_tax": "72.5",
+      "total": "1153.33"
+    }
+  ]
+}

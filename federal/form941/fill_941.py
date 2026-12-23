@@ -94,14 +94,18 @@ def money(v, what: str) -> Decimal:
     return d
 
 
+def blank(v) -> bool:
+    return v is None or (isinstance(v, str) and not v.strip())
+
+
 def tidy(inp: dict) -> dict:
-    """The inputs without their nulls: null means the same as leaving it out."""
-    inp = {k: v for k, v in inp.items() if v is not None}
+    """The inputs without their blanks: null or "" means the same as leaving it out."""
+    inp = {k: v for k, v in inp.items() if not blank(v)}
     for k in ("lines", *GROUPS):
         if k in inp:
             if not isinstance(inp[k], dict):
                 raise InputError(f"'{k}' in the inputs file must be a group: \"{k}\": {{ ... }}")
-            inp[k] = {a: b for a, b in inp[k].items() if b is not None}
+            inp[k] = {a: b for a, b in inp[k].items() if not blank(b)}
     for k, allowed in CHOICES.items():
         if k in inp and inp[k] not in allowed:
             raise InputError(f"{k} in the inputs file is {inp[k]!r}: use one of {', '.join(allowed)}")
@@ -139,7 +143,7 @@ def dollars_cents(v: Decimal) -> tuple[str, str]:
 
 def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
     inp = tidy(inp)
-    form, company = data["form"], {**data["company"], **inp.get("company", {})}
+    form, company = data["form"], inp.get("company", {})
     over = {k: money(v, f"line {k}") for k, v in inp.get("lines", {}).items() if k in LINE_KEYS - {"1"}}
     warn = unused_inputs(inp)
     q = int(form["quarter"])
@@ -173,11 +177,7 @@ def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
     if L["15"] > 0:
         checks.add("15refund" if inp.get("overpayment") == "refund" else "15apply")
 
-    line1 = inp.get("lines", {}).get("1", data.get("line1"))
-    if line1 is None:
-        line1 = form["num_employees"]
-        warn.append(f"line 1 is {line1}, everyone paid in the quarter: the IRS wants those paid for "
-                    "the pay period that includes the 12th of its last month")
+    line1 = inp.get("lines", {}).get("1", data["line1"])
     ein = "".join(ch for ch in str(company.get("ein") or "") if ch.isdigit())
     if len(ein) != 9:
         warn.append("company EIN is not 9 digits: EIN left blank")
@@ -191,8 +191,9 @@ def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
         "signer_name": signer.get("name", ""), "signer_title": signer.get("title", ""),
         "signer_phone": signer.get("phone", company.get("phone", "")),
     }
-    if not company.get("city") or not company.get("zip"):
-        warn.append("company city or ZIP is blank: set them in Settings or in inputs.company")
+    missing = [k for k in ("name", "address", "city", "state", "zip") if not company.get(k)]
+    if missing:
+        warn.append(f"company {', '.join(missing)} not given: left blank")
 
     # Line 16: deposit schedule
     sched = inp.get("deposit_schedule") or ("small" if L["12"] < 2500 else "monthly")
@@ -201,7 +202,7 @@ def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
                     "(the prior quarter's line 12 also counts; see the line 16 instructions)")
     checks.add("16" + sched)
     if sched == "monthly":
-        months = [Decimal(m) for m in data.get("month_liability") or ("0", "0", "0")]
+        months = [Decimal(m) for m in data["month_liability"]]
         months = [over.get(f"16m{i}", m) for i, m in enumerate(months, 1)]
         for i, m in enumerate(months):
             if m != 0:  # blank when zero; the total always shows
@@ -246,6 +247,17 @@ def summary(vals: dict) -> str:
            for k in ("12", "13", "14", "15")}
     end = f"overpaid {amt['15']}" if AMOUNT_FIELDS["15"][0] in vals else f"balance due {amt['14']}"
     return f"line 12 {amt['12']}, deposits {amt['13']}, {end}"
+
+
+# What a new folder's inputs file starts as
+STARTER = {
+    "deposits": "", "deposit_schedule": "", "overpayment": "", "trade_name": "",
+    "company": dict.fromkeys(("name", "address", "city", "state", "zip", "phone", "ein"), ""),
+    "signer": dict.fromkeys(("name", "title", "phone"), ""),
+    "designee": dict.fromkeys(("name", "phone", "pin"), ""),
+    "lines": {},
+}
+THIS_QUARTER = ("deposits", "overpayment", "lines")  # not carried to the next one
 
 
 # --labels: what to call each text box in the inputs file. "++" is worked out.

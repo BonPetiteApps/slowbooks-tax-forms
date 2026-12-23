@@ -15,18 +15,22 @@ The output is the real IRS form, still editable: check it, fix anything by hand,
 > numbers onto a form; whether those are the right numbers for your return is for you and your
 > preparer to decide. Check every box.
 
-**Your figures stay with you.** The scripts read files you save from SlowBooks and write files
-on your own computer. They never contact SlowBooks, the IRS or anyone else, and need no
-password or API token.
+**Your figures stay with you.** Everything runs on your own computer and is written there. The
+8825 reads a file you save from SlowBooks. The 941 reads your SlowBooks with an API token you
+make for it: it only reads, never changes anything, never saves the token, and sends it nowhere
+but the address you give. Nothing goes to the IRS or anyone else.
 
 ## Setup
 
-Python 3.10 or later, then once, in this folder:
+You need [Python](https://www.python.org/downloads/) 3.10 or later. In this folder, run:
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+./taxform
 ```
+
+It lists the forms. (On Windows: `py taxform`.) The first time you run a form, it installs the
+few packages the scripts need into a private folder here, `.venv`; nothing is added to your
+computer's own Python.
 
 Download the blank forms from irs.gov for the year you're filing and put them in `forms/`:
 [f941.pdf](https://www.irs.gov/pub/irs-pdf/f941.pdf),
@@ -46,26 +50,29 @@ Then follow the form's own README. Each has an `examples/` folder with made-up f
 their squares). Firefox, Chrome, Acrobat and Quick Look show the file as written. Print from
 a `--flatten` copy, or from Firefox. Editing in Preview is fine.
 
-`common/render.py <pdf> <prefix>` writes a PNG per page, to look at a fill.
+`.venv/bin/python common/render.py <pdf> <prefix>` writes a PNG per page, to look at a fill.
 
 ## Layout, and adding a form
 
 ```
-common/              shared PDF filling
+taxform              runs a form's script: ./taxform 941 ...
+common/              shared: PDF filling, reading SlowBooks
 federal/<form>/      one folder per form
 states/<state>/      state forms, when there are some
 forms/               the blank PDFs you download (not in the repository)
+filings/             your quarters and years (not in the repository: back it up)
 ```
 
-Each form's folder has the script, a README and made-up examples, and works on its own. To
-adapt one for your state, copy the closest folder and change the box map. Three rules:
+Each form's folder has the script, a README and made-up examples. To adapt one for your state,
+copy the closest folder, change the box map, and add it to the list in `taxform`. Three rules:
 
-1. **From outside SlowBooks only:** its API pages or export files, never its code or database.
+1. **From outside SlowBooks only:** its API, read-only, or export files; never its code or database.
+   Ask for as little as the form needs, and keep only what shows where each line came from.
 2. **Made-up data only** in examples and tests.
 3. **Your company's details are settings,** in a file you write, not in the code.
 
-`.gitignore` leaves out every PDF, CSV and JSON except the examples, so your own figures
-aren't committed by accident.
+`.gitignore` leaves out `filings/` and every PDF, CSV and JSON except the examples, so your own
+figures aren't committed by accident.
 
 ## License
 
