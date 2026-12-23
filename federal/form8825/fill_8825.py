@@ -1,34 +1,13 @@
-"""Fill IRS Form 8825 (Rev. December 2025) from SlowBooks' P&L by Class.
-
-  taxform 8825 <pl_by_class.csv> <config.json> <out.pdf> [--form f8825.pdf] [--flatten] [--font form]
-  taxform 8825 --labels <out.pdf> [--form f8825.pdf]
-
-pl_by_class.csv  SlowBooks' P&L by Class saved as CSV in the long layout (one row per
-                 account and class): Reports > P&L by Class for the tax year, or
-                 /api/reports/profit-loss-by-class/csv?start_date=..&end_date=..&layout=long
-config.json      which classes are which property, which accounts go on which line,
-                 and what the books don't hold (addresses, days, depreciation).
-                 See examples/8825.example.json and the README.
-
-Writes out.pdf and out_detail.csv: every amount behind every box, by property, line
-and account. Line 17's accounts are listed there for Schedule A (Form 8825).
-More than 8 properties: page 2 repeats for each further 4. The editable output
-then comes as out.pdf plus out_p2-2.pdf, ...; --flatten gives one file.
-"""
-import argparse
-import csv
+"""Form 8825's box map and arithmetic (Rev. December 2025): from SlowBooks' P&L by
+Class and your config to the text in each box. Run it with ./taxform 8825."""
 import fnmatch
-import json
-import pathlib
 import sys
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from pypdf import PdfReader
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "common"))
-import formfill  # noqa: E402
+import formfill
 
 FORM_REV = "Rev. December 2025"
 P1 = "topmostSubform[0].Page1[0]."
@@ -37,7 +16,17 @@ LINES = ["2a", "2b", "2c", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", 
          "14", "15", "16", "17", "18", "19"]
 EXPENSE_LINES = [str(n) for n in range(3, 18)]
 D0 = Decimal("0")
-INCOME_SECTIONS = {"Income", "Other Income"}
+ACCOUNT_LINES = ["2a", "2b"] + [ln for ln in EXPENSE_LINES if ln not in ("15", "16")]  # 15, 16: reserved
+INCOME_SECTIONS = {"income", "other_income"}
+CONFIG_KEYS = {"name", "ein", "year", "include_subclasses", "allocate_by_rents", "ignore_classes",
+               "ignore_accounts", "lines", "properties", "line21", "line22a", "line22b"}
+PROPERTY_KEYS = {"classes", "address", "type", "other_code", "fair_rental_days", "personal_use_days",
+                 "depreciation", "lines", "letter"}
+# A starting point: common account names. "Parent*" takes in its sub-accounts
+LINES_STARTER = {
+    "2a": ["Rental Income*"], "3": ["Advertising*"], "4": ["Auto*", "Travel*"], "5": ["Cleaning*"],
+    "6": ["Commissions*", "Management Fees*"], "7": ["Insurance*"], "8": ["Mortgage Interest*"],
+    "9": ["Legal*", "Accounting*"], "10": ["Property Taxes*"], "11": ["Repairs*"], "12": ["Utilities*"]}
 
 
 # ---------------------------------------------------------------- field map
@@ -96,21 +85,53 @@ def field_map(form_path: str) -> dict:
 
 
 # ---------------------------------------------------------------- the books
-def read_pl(path: str) -> tuple[list, str]:
-    rows = list(csv.reader(open(path, encoding="utf-8-sig")))
-    hdr = ["Section", "Account number", "Account name", "Class", "Amount"]
+def amounts(pl: dict) -> list[dict]:
+    """SlowBooks' P&L by Class grid as one row per account and class."""
+    classes = [c["class_name"] for c in pl["classes"]]
+    return [{"section": section, "account": a.get("account_path") or a["account_name"], "class": cls,
+             "amount": str(amt)}
+            for section, accounts in pl["accounts"].items() for a in accounts
+            for cls, amt in zip(classes, a["amounts"], strict=True) if amt]
+
+
+def book_rows(data: dict) -> list[tuple]:
+    return [(r["section"], r["account"], r["class"], Decimal(r["amount"])) for r in data["amounts"]]
+
+
+def net(section: str, amount: Decimal) -> Decimal:
+    return amount if section in INCOME_SECTIONS else -amount
+
+
+def number(v, what: str) -> Decimal:
     try:
-        start = next(i for i, r in enumerate(rows) if r[:5] == hdr)
-    except StopIteration:
-        sys.exit("not the long layout of P&L by Class: expected a header row "
-                 + ",".join(hdr) + " (save it with layout=long)")
-    period = next((r[1] for r in rows[:start] if r and r[0] == "Period"), "")
-    out = []
-    for r in rows[start + 1:]:
-        if len(r) < 5 or not r[0]:  # blank lines and the Net Income rows
-            continue
-        out.append((r[0], r[2], r[3], Decimal(r[4].replace(",", ""))))
-    return out, period
+        n = Decimal(str(v if v not in (None, "") else 0).replace(",", "").replace("$", ""))
+    except InvalidOperation:
+        n = Decimal("NaN")
+    if not n.is_finite():
+        sys.exit(f"config.json: {what} should be a number, not {v!r}")
+    return n
+
+
+def check_config(cfg: dict) -> list[str]:
+    """Stops at what can't be used; returns the names that aren't."""
+    props = cfg.get("properties")
+    if not isinstance(props, list) or not all(isinstance(p, dict) for p in props) or not props:
+        sys.exit("config.json: properties should list at least one property")
+    if not isinstance(cfg.get("lines"), dict):
+        sys.exit("config.json: lines should say which accounts go on which line")
+    lists = [(cfg.get(k) or [], k) for k in ("allocate_by_rents", "ignore_classes", "ignore_accounts")]
+    lists += [(v, f"lines {k}") for k, v in cfg["lines"].items()]
+    lists += [(p.get("classes"), f"property {n}'s classes") for n, p in enumerate(props, 1)]
+    for v, what in lists:
+        if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+            sys.exit(f'config.json: {what} should be a list, like ["name"]')
+    bad = [ln for g in [cfg["lines"]] + [p.get("lines") or {} for p in props] for ln in g if ln not in ACCOUNT_LINES]
+    if bad:
+        sys.exit(f"config.json: lines {bad} can't be set: use 2a, 2b, 3 to 14 and 17 (15 and 16 are reserved)")
+    unknown = [k for k in cfg if k not in CONFIG_KEYS and not k.startswith("_")]
+    unknown += [f"{k} (property {n})" for n, p in enumerate(props, 1) for k in p
+                if k not in PROPERTY_KEYS and not k.startswith("_")]
+    return [f"not used, no such setting: {', '.join(unknown)}"] if unknown else []
 
 
 def matches(name: str, patterns) -> bool:
@@ -121,18 +142,16 @@ def in_class(cls: str, wanted: list, subclasses: bool) -> bool:
     return any(cls == w or (subclasses and cls.startswith(w + ":")) for w in wanted)
 
 
-def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
-    """Per property: {line: Decimal}, the detail rows, and warnings."""
-    warn, detail = [], []
+def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
+    """Per property {line: whole dollars}, the detail rows, warnings, and the net of
+    what was left out by class or account."""
+    warn, detail, left_out = check_config(cfg), [], defaultdict(lambda: D0)
     props = cfg["properties"]
     subclasses = cfg.get("include_subclasses", True)
     line_of = cfg["lines"]  # line -> [account patterns]
-    bad = [ln for ln in line_of if ln not in ["2a", "2b"] + EXPENSE_LINES or ln in ("15", "16")]
-    if bad:
-        sys.exit(f"config lines {bad}: accounts can go on 2a, 2b and 3-14, 17 (15 and 16 are reserved)")
-    ignore_classes = cfg.get("ignore_classes", [])
-    ignore = cfg.get("ignore_accounts", [])
-    shared = cfg.get("allocate_by_rents", [])
+    ignore_classes = cfg.get("ignore_classes") or []
+    ignore = cfg.get("ignore_accounts") or []
+    shared = cfg.get("allocate_by_rents") or []
     amounts = [defaultdict(lambda: D0) for _ in props]
     guessed = {"2b": defaultdict(lambda: D0), "17": defaultdict(lambda: D0)}
 
@@ -148,10 +167,12 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
         if not any(matches(account, pats) for pats in line_of.values()):
             guessed[ln][account] += val
 
+    others: dict = {}
     shared_rows, unplaced = [], defaultdict(lambda: D0)
     rental_accts = [p for ln in ("2a", "2b") for p in line_of.get(ln, [])]
     for section, account, cls, amt in rows:
         if in_class(cls, ignore_classes, subclasses):
+            left_out[f"class {cls} (ignore_classes)"] += net(section, amt)
             continue
         idx = [i for i, p in enumerate(props) if in_class(cls, p["classes"], subclasses)]
         if len(idx) > 1:
@@ -159,6 +180,7 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
         if idx:
             ln = line_for(section, account)
             if ln is None:
+                left_out[f"account {account} (ignore_accounts)"] += net(section, amt)
                 continue
             sign = 1 if section in INCOME_SECTIONS else -1
             # income lines take income as +, expense lines take expenses as +
@@ -167,10 +189,23 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
             note_guess(ln, account, val)
         elif in_class(cls, shared, subclasses):
             shared_rows.append((section, account, cls, amt))
-        elif matches(account, rental_accts):
-            unplaced[(cls, account)] += amt
+        else:
+            left_out[f"class {cls}"] += net(section, amt)
+            others.setdefault(cls)
+            if matches(account, rental_accts):
+                unplaced[(cls, account)] += amt
     for (cls, account), amt in unplaced.items():
         warn.append(f"{account} {amt:,.2f} is in class '{cls}', which isn't a property: left out")
+    if others:
+        warn.append(f"classes not on the form: {', '.join(others)}. If one is a property or a shared cost, add it; "
+                    "if not, ignore_classes stops this line")
+    active = {cls for _, _, cls, _ in rows}
+    for p in props:
+        if not any(p["classes"]):
+            warn.append(f"property {p['letter']} has no class: put SlowBooks' name for it under classes")
+    for name in [c for p in props for c in p["classes"]] + shared:
+        if name and not any(in_class(cls, [name], subclasses) for cls in active):
+            warn.append(f"class '{name}' has nothing in SlowBooks' figures: check its spelling")
 
     # Shared costs, spread by each property's gross rents (line 2a)
     rents = [sum(v for (ln, _), v in a.items() if ln == "2a") for a in amounts]
@@ -178,8 +213,10 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
     for section, account, cls, amt in shared_rows:
         ln = line_for(section, account)
         if ln is None:
+            left_out[f"account {account} (ignore_accounts)"] += net(section, amt)
             continue
         if total_rent <= 0:
+            left_out[f"class {cls} (no rents to spread it by)"] += net(section, amt)
             warn.append(f"no gross rents to spread '{cls}' {account} {amt:,.2f} by: left out")
             continue
         sign = 1 if section in INCOME_SECTIONS else -1
@@ -202,12 +239,14 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
         for (ln, account), v in amounts[i].items():
             L[ln] += v
             detail.append((p["letter"], ln, account, v))
-        if "depreciation" in p:
-            L["14"] += Decimal(str(p["depreciation"]))
-            detail.append((p["letter"], "14", "(config: depreciation)", Decimal(str(p["depreciation"]))))
-        for ln, v in p.get("lines", {}).items():  # per-property overrides
-            L[ln] = Decimal(str(v))
-            detail.append((p["letter"], ln, "(config: override)", Decimal(str(v))))
+        if p.get("depreciation") not in (None, ""):
+            v = number(p["depreciation"], f"property {p['letter']}'s depreciation")
+            L["14"] += v
+            detail.append((p["letter"], "14", "(config: depreciation)", v))
+        for ln, v in (p.get("lines") or {}).items():  # per-property overrides
+            v = number(v, f"property {p['letter']}'s line {ln}")
+            detail.append((p["letter"], ln, f"(config: replaces the {L[ln]:,.2f} above)", v))
+            L[ln] = v
         # whole dollars per box; totals from the rounded boxes so each column foots
         W = {ln: formfill.whole_dollars(L[ln]) for ln in ["2a", "2b"] + EXPENSE_LINES}
         W["2c"] = W["2a"] + W["2b"]
@@ -216,15 +255,15 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list]:
         for ln in EXPENSE_LINES + ["2a", "2b"]:
             if W[ln] < 0:
                 warn.append(f"property {p['letter']} line {ln} is negative ({W[ln]}): check its accounts")
-        if "depreciation" not in p and "14" not in p.get("lines", {}):
+        if p.get("depreciation") in (None, "") and "14" not in (p.get("lines") or {}):
             missing["depreciation (line 14; the books usually don't carry it)"].append(p["letter"])
         for k in ("address", "type", "fair_rental_days"):
-            if not p.get(k):
+            if p.get(k) in (None, ""):
                 missing[k].append(p["letter"])
         results.append(W)
     for k, letters in missing.items():
         warn.append(f"{k} not in the config for properties {', '.join(letters)}")
-    return results, detail, warn
+    return results, detail, warn, dict(left_out)
 
 
 # ---------------------------------------------------------------- filling
@@ -235,6 +274,10 @@ def two_lines(address: str) -> str:
         return address
     street, rest = address.split(",", 1)
     return street.strip() + "\n" + rest.strip()
+
+
+def text(v) -> str:
+    return "" if v is None else str(v)
 
 
 def values(m: dict, cfg: dict, results: list) -> list:
@@ -250,11 +293,11 @@ def values(m: dict, cfg: dict, results: list) -> list:
             pg, j = "p2", (i - 4) % 4
             vals = sets[0] if i < 8 else sets[(i - 8) // 4 + 1]
         row = m[pg]["rows"][j]
-        vals[row["a"]] = two_lines(p.get("address", ""))
-        vals[row["b"]] = str(p.get("type", ""))
-        vals[row["c"]] = p.get("other_code", "")
-        vals[row["d"]] = str(p.get("fair_rental_days", ""))
-        vals[row["e"]] = str(p.get("personal_use_days", ""))
+        vals[row["a"]] = two_lines(p.get("address") or "")
+        vals[row["b"]] = text(p.get("type"))
+        vals[row["c"]] = text(p.get("other_code"))
+        vals[row["d"]] = text(p.get("fair_rental_days"))
+        vals[row["e"]] = text(p.get("personal_use_days"))
         if pg == "p2":
             vals[m["p2"]["letters"][j]] = p["letter"]
             vals[m["p2"]["head"][j]] = p["letter"]
@@ -263,18 +306,18 @@ def values(m: dict, cfg: dict, results: list) -> list:
                 vals[m[pg]["cells"][ln][j]] = formfill.fmt_whole(W[ln])
     p1 = m["p1"]
     s = sets[0]
-    s[p1["name"]] = cfg.get("name", "")
-    s[p1["ein"]] = cfg.get("ein", "")
+    s[p1["name"]] = text(cfg.get("name"))
+    s[p1["ein"]] = text(cfg.get("ein"))
     t20a = sum(W["2c"] for W in results)
     t20b = sum(W["18"] for W in results)
-    l21, l22a = int(cfg.get("line21", 0)), int(cfg.get("line22a", 0))
+    l21, l22a = (formfill.whole_dollars(number(cfg.get(k), k)) for k in ("line21", "line22a"))
     s[p1["20a"]] = formfill.fmt_whole(t20a)
     s[p1["20b"]] = formfill.fmt_whole(t20b)  # printed inside ( ) on the form
     if l21:
         s[p1["21"]] = formfill.fmt_whole(l21)
     if l22a:
         s[p1["22a"]] = formfill.fmt_whole(l22a)
-    for (fn, fe), item in zip(p1["22b"], cfg.get("line22b", [])):
+    for (fn, fe), item in zip(p1["22b"], cfg.get("line22b") or []):
         s[fn], s[fe] = item.get("name", ""), item.get("ein", "")
     s[p1["23"]] = formfill.fmt_whole(t20a - t20b + l21 + l22a)
     return sets
@@ -299,64 +342,3 @@ def label_values(m: dict) -> dict:
         v[fn], v[fe] = f"22b{i} name", f"22b{i} ein"
     return v
 
-
-def main():
-    ap = argparse.ArgumentParser(prog="taxform 8825", description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("pl", nargs="?")
-    ap.add_argument("config", nargs="?")
-    ap.add_argument("out", nargs="?")
-    ap.add_argument("--form", default=str(ROOT / "forms" / "f8825.pdf"))
-    ap.add_argument("--labels", metavar="OUT")
-    ap.add_argument("--font", choices=("courier", "form"), default="courier")
-    ap.add_argument("--flatten", action="store_true")
-    a = ap.parse_args()
-    formfill.need_form(a.form)
-    formfill.check_revision(a.form, FORM_REV)
-    m = field_map(a.form)
-    if a.labels:
-        formfill.save(formfill.fill(a.form, label_values(m), a.font), a.labels)
-        print("wrote", a.labels)
-        return
-    if not (a.pl and a.config and a.out):
-        ap.error("pl_by_class.csv, config.json and out.pdf are required")
-    cfg = json.load(open(a.config))
-    for i, p in enumerate(cfg["properties"]):
-        p["letter"] = p.get("letter") or (chr(65 + i) if i < 26 else f"A{chr(65 + i - 26)}")
-    rows, period = read_pl(a.pl)
-    results, detail, warn = compute(rows, cfg)
-    if cfg.get("year") and str(cfg["year"]) not in period:
-        warn.insert(0, f"the P&L's period ({period}) isn't the config's year {cfg['year']}")
-    sets = values(m, cfg, results)
-    stem = a.out[:-4] if a.out.lower().endswith(".pdf") else a.out
-    if a.flatten or len(sets) == 1:
-        main_w = formfill.fill(a.form, sets[0], a.font, a.flatten)
-        for extra in sets[1:]:  # only page 2 of each extra copy
-            w = formfill.fill(a.form, extra, a.font, True)
-            main_w.add_page(w.pages[1])
-        formfill.save(main_w, a.out)
-        print("wrote", a.out)
-    else:
-        formfill.save(formfill.fill(a.form, sets[0], a.font), a.out)
-        print("wrote", a.out)
-        for n, extra in enumerate(sets[1:], 2):
-            w = formfill.fill(a.form, extra, a.font)
-            w.remove_page(0)
-            formfill.save(w, f"{stem}_p2-{n}.pdf")
-            print(f"wrote {stem}_p2-{n}.pdf (page 2 again, for the next 4 properties)")
-    with open(stem + "_detail.csv", "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["Property", "Address", "Line", "Account", "Amount"])
-        addr = {p["letter"]: p.get("address", "").replace("\n", ", ") for p in cfg["properties"]}
-        for letter, ln, account, v in sorted(detail, key=lambda d: (d[0], LINES.index(d[1]), d[2])):
-            w.writerow([letter, addr[letter], ln, account, f"{v:.2f}"])
-    print("wrote", stem + "_detail.csv")
-    for p, W in zip(cfg["properties"], results):
-        print(f"  {p['letter']}  rents {W['2a']:>9,}  expenses {W['18']:>9,}  net {W['19']:>9,}  "
-              f"{(p.get('address') or p['classes'][0]).replace(chr(10), ', ')}")
-    for msg in warn:
-        print("check:", msg)
-
-
-if __name__ == "__main__":
-    main()

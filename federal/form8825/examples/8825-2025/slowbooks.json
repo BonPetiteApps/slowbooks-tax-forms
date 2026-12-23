@@ -1,0 +1,108 @@
+{
+  "_note": "Made-up company, as read from SlowBooks.",
+  "read": "2026-01-15T09:00:00-05:00",
+  "from": "http://localhost:3001",
+  "slowbooks_version": "2.33.2",
+  "start_date": "2025-01-01",
+  "end_date": "2025-12-31",
+  "basis": "cash",
+  "total_net_income": "34614.25",
+  "amounts": [
+    {
+      "section": "income",
+      "account": "Rental Income",
+      "class": "Rentals:12 Maple St",
+      "amount": "18000.00"
+    },
+    {
+      "section": "income",
+      "account": "Rental Income",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "42000.00"
+    },
+    {
+      "section": "income",
+      "account": "Rental Income: Late Fees",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "150.00"
+    },
+    {
+      "section": "income",
+      "account": "Laundry Income",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "320.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Insurance",
+      "class": "Rentals:12 Maple St",
+      "amount": "1150.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Insurance",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "2400.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Mortgage Interest",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "6300.25"
+    },
+    {
+      "section": "expenses",
+      "account": "Property Taxes",
+      "class": "Rentals:12 Maple St",
+      "amount": "2010.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Property Taxes",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "4875.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Repairs",
+      "class": "Rentals:12 Maple St",
+      "amount": "880.40"
+    },
+    {
+      "section": "expenses",
+      "account": "Repairs",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "2115.10"
+    },
+    {
+      "section": "expenses",
+      "account": "Utilities: Water",
+      "class": "Rentals:300 Oak Ave",
+      "amount": "1960.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Management Fees",
+      "class": "Rentals",
+      "amount": "3600.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Bank Charges",
+      "class": "Rentals",
+      "amount": "60.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Office Supplies",
+      "class": "Company Overhead",
+      "amount": "410.00"
+    },
+    {
+      "section": "expenses",
+      "account": "Repairs",
+      "class": "Rentals:Sold before 2025",
+      "amount": "95.00"
+    }
+  ]
+}

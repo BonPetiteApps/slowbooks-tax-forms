@@ -29,7 +29,7 @@ def base_address(given: str) -> str:
     if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
         sys.exit(f"{given}: give an address like http://localhost:3001")
     if u.scheme == "http" and not _this_computer(u.hostname, port or 80):
-        sys.exit(f"{given}: plain http would send the token and pay figures across the network unencrypted. "
+        sys.exit(f"{given}: plain http would send the token and your figures across the network unencrypted. "
                  "Use the server's https address, or run this on the computer SlowBooks runs on")
     return f"{u.scheme}://{u.netloc}"
 

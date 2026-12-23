@@ -16,9 +16,9 @@ The output is the real IRS form, still editable: check it, fix anything by hand,
 > preparer to decide. Check every box.
 
 **Your figures stay with you.** Everything runs on your own computer and is written there. The
-8825 reads a file you save from SlowBooks. The 941 reads your SlowBooks with an API token you
-make for it: it only reads, never changes anything, never saves the token, and sends it nowhere
-but the address you give. Nothing goes to the IRS or anyone else.
+scripts read your SlowBooks with an API token you make for them: they only read, never change
+anything, never save the token, and send it nowhere but the address you give. The 8825 needs only
+a read-only token; the 941 needs one that can run payroll. Nothing goes to the IRS or anyone else.
 
 ## Setup
 
@@ -56,7 +56,7 @@ a `--flatten` copy, or from Firefox. Editing in Preview is fine.
 
 ```
 taxform              runs a form's script: ./taxform 941 ...
-common/              shared: PDF filling, reading SlowBooks
+common/              shared: PDF filling, reading SlowBooks, the filing folders
 federal/<form>/      one folder per form
 states/<state>/      state forms, when there are some
 forms/               the blank PDFs you download (not in the repository)

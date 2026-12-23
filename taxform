@@ -14,7 +14,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FORMS = {
     "941": ("federal/form941/form941.py", "quarterly payroll"),
-    "8825": ("federal/form8825/fill_8825.py", "rental real estate"),
+    "8825": ("federal/form8825/form8825.py", "rental real estate"),
 }
 VENV = os.path.join(ROOT, ".venv")
 PYTHON = os.path.join(VENV, "Scripts", "python.exe") if os.name == "nt" else os.path.join(VENV, "bin", "python")

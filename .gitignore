@@ -6,7 +6,6 @@ filings/
 *.png
 *-worksheet*.txt
 !**/examples/**/*.json
-!**/examples/*.example.csv
 
 .venv/
 __pycache__/

@@ -17,15 +17,11 @@ folder of your own, with the quarter in its name (~/Taxes/941-2027-Q1). It holds
 never saved. See the README for how to make one.
 """
 import argparse
-import hashlib
-import json
 import pathlib
 import re
 import shutil
-import subprocess
 import sys
 from datetime import datetime
-from decimal import Decimal
 
 from pypdf import PdfReader
 
@@ -36,8 +32,9 @@ import formfill  # noqa: E402
 import gather_941  # noqa: E402
 import slowbooks  # noqa: E402
 import worksheet_941  # noqa: E402
+from filing import (FILINGS, blank_form, fingerprint, load, script_version, set_aside, short,  # noqa: E402
+                    write_json)
 
-FILINGS = ROOT / "filings"
 PERIOD = re.compile(r"(\d{4})-?Q([1-4])(?!\d)", re.I)
 
 
@@ -55,36 +52,6 @@ def folder_for(given: str) -> tuple[pathlib.Path, int, int]:
     return folder, *when
 
 
-def load(path: pathlib.Path) -> dict:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"), parse_float=Decimal)
-    except (OSError, ValueError) as e:
-        sys.exit(f"{path}: can't read it as JSON ({e})")
-    if not isinstance(data, dict):
-        sys.exit(f"{path}: it should be one group, {{ ... }}")
-    return data
-
-
-def short(path: pathlib.Path) -> str:
-    """The path as you'd type it from where you are."""
-    try:
-        return str(path.resolve().relative_to(pathlib.Path.cwd()))
-    except ValueError:
-        return str(path)
-
-
-def write_json(path: pathlib.Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=2, default=str, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
-def set_aside(path: pathlib.Path) -> bool:
-    """Keep the one before as ...-previous, one back."""
-    if not path.exists():
-        return False
-    path.replace(path.with_name(f"{path.stem}-previous{path.suffix}"))
-    return True
-
-
 def start_inputs(folder: pathlib.Path, when: tuple[int, int]) -> str:
     """A new folder's inputs.json: the last quarter's, without what belongs to that
     quarter alone, or a blank one."""
@@ -100,22 +67,6 @@ def start_inputs(folder: pathlib.Path, when: tuple[int, int]) -> str:
     return said
 
 
-def blank_form(folder: pathlib.Path, given: str | None) -> pathlib.Path:
-    """The form to fill: the one given, else the one this folder was filled on
-    before, else the downloaded one."""
-    kept = folder / "f941-blank.pdf"
-    return pathlib.Path(given) if given else kept if kept.exists() else ROOT / "forms" / "f941.pdf"
-
-
-def script_version() -> str:
-    try:
-        r = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"],
-                           capture_output=True, text=True)
-        return r.stdout.strip() or "unknown"
-    except OSError:
-        return "unknown"
-
-
 def known_revision(form: pathlib.Path) -> bool:
     ok = fill_941.FORM_REV in formfill.form_text(str(form))
     if not ok:
@@ -129,7 +80,7 @@ def fill(folder: pathlib.Path, year: int, quarter: int, a) -> None:
     if not saved.exists():
         sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' address")
     data = load(saved)
-    form = blank_form(folder, a.form)
+    form = blank_form(folder, "f941", a.form)
     formfill.need_form(str(form))
     inp = load(inputs) if inputs.exists() else {}
     if (int(data["form"]["year"]), int(data["form"]["quarter"])) != (year, quarter):
@@ -157,7 +108,7 @@ def fill(folder: pathlib.Path, year: int, quarter: int, a) -> None:
              ("Figures read", f"{data.get('read', 'unknown')} from {data.get('from', 'unknown')}"),
              ("SlowBooks", " ".join(filter(None, (data.get("slowbooks_version"), data.get("company_file"))))),
              ("Blank form", f"{fill_941.FORM_REV if fill_941.FORM_REV in formfill.form_text(str(form)) else 'other revision'}, "
-                            f"sha256 {hashlib.sha256(form.read_bytes()).hexdigest()[:16]}"),
+                            f"{fingerprint(form)}"),
              ("Script", script_version())]
     (folder / f"{name}-worksheet.txt").write_text(worksheet_941.text(data, inp, vals, about, warn), encoding="utf-8")
     kept = folder / "f941-blank.pdf"
@@ -199,7 +150,7 @@ def main():
 
     folder, year, quarter = folder_for(a.quarter)
     if a.address:
-        formfill.need_form(str(blank_form(folder, a.form)))  # before asking for a token
+        formfill.need_form(str(blank_form(folder, "f941", a.form)))  # before asking for a token
         books = slowbooks.SlowBooks(slowbooks.base_address(a.address), slowbooks.ask_token(), a.company)
         data = gather_941.read(books, year, quarter)
         folder.mkdir(parents=True, exist_ok=True)
