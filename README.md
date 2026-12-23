@@ -10,6 +10,16 @@ and put them on the government's own tax forms.
 
 The output is the real IRS form, still editable: check it, fix anything by hand, sign it.
 
+> **On a Mac, don't judge or print the editable form in Preview.** Preview ignores how the file
+> says each box should look and redraws the boxes itself, so text can be cut off or out of place:
+> the second line of an 8825 address, the EIN digits on a 941. The figures in the file are right.
+>
+> - **To check it,** open it in Firefox, Chrome or Acrobat.
+> - **To print or file it,** add `--flatten`. That makes a `-flat.pdf` with the values printed into
+>   the page, which looks the same everywhere, Preview included.
+> - **If you typed anything into the PDF by hand,** print that PDF from Firefox or Acrobat instead:
+>   the `-flat.pdf` is made from your saved files and won't have it.
+
 > **No warranty, no support, not tax advice.** This is one user's project. It is not part of
 > SlowBooks Pro, and not written, tested or supported by its maintainers. The scripts copy
 > numbers onto a form; whether those are the right numbers for your return is for you and your
@@ -45,10 +55,6 @@ Then follow the form's own README. Each has an `examples/` folder with made-up f
 | `--labels out.pdf` | A copy of the form where the boxes show what goes in them. |
 | `--flatten` | Print the values into the page: looks the same in every viewer, no longer editable. Use it for the copy you print or file. |
 | `--font form` | Keep the form's own font. Default is Courier 10, which the 941 instructions ask for "if possible". |
-
-**Mac Preview** redraws form boxes its own way (the 941's EIN digits crowd the left edge of
-their squares). Firefox, Chrome, Acrobat and Quick Look show the file as written. Print from
-a `--flatten` copy, or from Firefox. Editing in Preview is fine.
 
 `.venv/bin/python common/render.py <pdf> <prefix>` writes a PNG per page, to look at a fill.
 

@@ -110,6 +110,8 @@ without anything you typed into the other PDF.
 
 ## 8825 tips
 
+- **Address cut off after the first line?** That's Mac Preview, not the file: see the
+  [main README](../../README.md).
 - **More than 8 properties:** page 2 again for each further 4, as `8825-2026-page2-2.pdf`,
   `...-page2-3.pdf`. `--flatten` puts them all in one file.
 - **Line 17** needs its items listed on Schedule A (Form 8825), which the script doesn't fill. Use
