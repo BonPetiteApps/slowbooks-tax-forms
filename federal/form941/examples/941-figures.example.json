@@ -1,0 +1,22 @@
+{
+ "year": 2026,
+ "quarter": 1,
+ "num_employees": 2,
+ "num_stubs": 4,
+ "total_wages": 15800.0,
+ "federal_income_tax_withheld": 1164.99,
+ "social_security_wages": 15800.0,
+ "social_security_tax": 1959.2,
+ "social_security_tax_employee": 979.6,
+ "social_security_tax_employer": 979.6,
+ "medicare_wages": 15800.0,
+ "medicare_tax": 458.2,
+ "medicare_tax_employee": 229.1,
+ "medicare_tax_employer": 229.1,
+ "additional_medicare_wages": 0.0,
+ "additional_medicare_tax": 0.0,
+ "total_fica_tax": 2417.4,
+ "total_tax_before_adjustments": 3582.39,
+ "fractions_of_cents": 0.0,
+ "total_tax_liability": 3582.39
+}

@@ -1,0 +1,11 @@
+{
+  "deposits": "469.90",
+  "deposit_schedule": "monthly",
+  "overpayment": "apply",
+  "signer_name": "Your Name",
+  "signer_title": "President",
+  "signer_phone": "208-555-0100",
+  "designee": null,
+  "company": {"city": "Anytown", "zip": "83800"},
+  "lines": {}
+}

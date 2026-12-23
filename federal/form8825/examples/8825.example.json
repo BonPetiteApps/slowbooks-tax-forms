@@ -1,0 +1,33 @@
+{
+  "_note": "Made-up company. Copy this and change it for your own books.",
+  "year": 2025,
+  "name": "Example Rentals Inc",
+  "ein": "00-0000000",
+  "include_subclasses": true,
+  "allocate_by_rents": ["Rentals"],
+  "ignore_classes": ["Rentals:Sold before 2025"],
+  "ignore_accounts": ["Ask My Accountant"],
+  "lines": {
+    "2a": ["Rental Income*"],
+    "3":  ["Advertising*"],
+    "4":  ["Auto*", "Travel*"],
+    "5":  ["Cleaning*"],
+    "6":  ["Commissions*", "Management Fees*"],
+    "7":  ["Insurance*"],
+    "8":  ["Mortgage Interest*"],
+    "9":  ["Legal*", "Accounting*"],
+    "10": ["Property Taxes*"],
+    "11": ["Repairs*"],
+    "12": ["Utilities*"]
+  },
+  "properties": [
+    {"classes": ["Rentals:12 Maple St"], "address": "12 Maple St, Springfield, ST 00000",
+     "type": 1, "fair_rental_days": 365, "personal_use_days": 0, "depreciation": 4200},
+    {"classes": ["Rentals:300 Oak Ave"], "address": "300 Oak Ave\nSpringfield, ST 00000",
+     "type": 2, "fair_rental_days": 365, "personal_use_days": 0, "depreciation": 9100,
+     "lines": {"5": 600}}
+  ],
+  "line21": 0,
+  "line22a": 0,
+  "line22b": []
+}
