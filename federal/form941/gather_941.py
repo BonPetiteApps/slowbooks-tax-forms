@@ -1,26 +1,12 @@
-"""Put together what fill_941.py needs, from JSON saved out of SlowBooks' own API.
+"""Works out what the 941 needs from JSON saved out of SlowBooks' own API.
 
-  gather_941.py --urls <SlowBooks address> <year> <quarter>
-  gather_941.py <out.json> <saved.json> [<saved.json> ...]
-
-First form: prints the three addresses to open in a browser where you are signed
-in to SlowBooks as an administrator. Save each page as a .json file.
-Second form: reads the saved files, in any order and under any names, and writes
-out.json for fill_941.py.
+form941.py is the command to run. This reads three saved pages:
 
   /api/tax-forms/941   the quarter's figures (required)
   /api/payroll         the pay runs: line 1 (employees paid for the pay period
                        that includes the 12th) and line 16 (liability by month)
   /api/settings        company name, address and EIN
-
-It reads files only. It never contacts SlowBooks, needs no password or token,
-and can't change anything. The saved payroll file lists everyone's pay: delete
-it when you're done. out.json holds totals and the company's details, no
-employee's name or pay.
 """
-import argparse
-import json
-import sys
 from datetime import date
 from decimal import Decimal
 
@@ -109,45 +95,3 @@ def gather(form: dict, runs: list | None, settings: dict | None) -> tuple[dict, 
                      f"{date(year, quarter*3, 12):%B %d}; SlowBooks counts {form['num_employees']} "
                      "paid at any time in the quarter")
     return out, notes
-
-
-def main():
-    if sys.argv[1:2] == ["--urls"]:
-        ap = argparse.ArgumentParser(prog="gather_941.py --urls")
-        ap.add_argument("base")
-        ap.add_argument("year", type=int)
-        ap.add_argument("quarter", type=int, choices=(1, 2, 3, 4))
-        a = ap.parse_args(sys.argv[2:])
-        print("\n".join(urls(a.base, a.year, a.quarter)))
-        return
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("out")
-    ap.add_argument("saved", nargs="+")
-    a = ap.parse_args()
-    if a.out in a.saved:
-        ap.error("the first name is the file to write; it can't also be a saved file")
-    found = {}
-    for path in a.saved:
-        try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f, parse_float=Decimal)
-        except (OSError, ValueError) as e:
-            ap.error(f"{path}: can't read it as JSON ({e})")
-        k = kind(data)
-        if k is None:
-            ap.error(f"{path}: not one of the three SlowBooks pages (see --help)")
-        if k in found:
-            ap.error(f"{path}: a second {k} file; give one of each")
-        found[k] = data
-    if "form" not in found:
-        ap.error("the /api/tax-forms/941 file is required")
-    out, notes = gather(found["form"], found.get("payroll"), found.get("settings"))
-    with open(a.out, "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=1, default=str)
-    for n in notes:
-        print("check:", n)
-    print("wrote", a.out)
-
-
-if __name__ == "__main__":
-    main()

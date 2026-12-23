@@ -38,7 +38,7 @@ Then follow the form's own README. Each has an `examples/` folder with made-up f
 
 | Option | What |
 |---|---|
-| `--labels out.pdf` | A check copy: every box shows what the script will put there. Run it on each newly downloaded form. |
+| `--labels out.pdf` | A copy of the form where the boxes show what goes in them. |
 | `--flatten` | Print the values into the page: looks the same in every viewer, no longer editable. Use it for the copy you print or file. |
 | `--font form` | Keep the form's own font. Default is Courier 10, which the 941 instructions ask for "if possible". |
 

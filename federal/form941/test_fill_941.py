@@ -26,7 +26,7 @@ class Inputs(unittest.TestCase):
         self.assertEqual(build()[1], [])
 
     def test_unknown_and_worked_out_lines_are_said(self):
-        got, warn = build(lines={"15$": "1234", "15": "56", "f1_57": "98765"}, sigher_name="x")
+        got, warn = build(lines={"15$": "1234", "15": "56", "f1_57": "98765"}, sigher={"name": "x"})
         self.assertEqual(len(warn), 4)
         self.assertEqual(got["15"], ".")
 
@@ -38,6 +38,40 @@ class Inputs(unittest.TestCase):
         got, warn = build(lines={"16m2": "1000"})
         self.assertEqual([got[f"16m{i}"] for i in (1, 2, 3)], ["1,275.73", "1,000.00", "1,153.33"])
         self.assertTrue(any("line 16" in w for w in warn))
+
+    def test_old_names_say_the_new_one(self):
+        _, warn = build(signer_name="x")
+        self.assertEqual(len(warn), 1)
+        self.assertIn('"signer": {"name"', warn[0])
+
+    def test_unknown_name_in_a_group_is_said(self):
+        self.assertEqual(len(build(signer={"nmae": "x"}, company={"town": "y"})[1]), 2)
+
+    def test_null_is_the_same_as_left_out(self):
+        nulls = dict.fromkeys(("overpayment", "trade_name", "signer", "designee", "company", "lines"))
+        self.assertEqual(build(**nulls), build())
+        self.assertEqual(build(lines={"8": None}, company={"city": None}), build())
+
+    def test_amounts_as_people_type_them(self):
+        self.assertEqual(build(deposits="$4,000.00")[0]["15"], "417.61")
+        for bad in ("12.3.4", "", "NaN"):
+            with self.assertRaises(f.InputError):
+                build(deposits=bad)
+
+    def test_wrong_choice_or_shape_is_said(self):
+        for bad in ({"deposit_schedule": "weekly"}, {"overpayment": "bank"}, {"signer": "Me"}):
+            with self.assertRaises(f.InputError):
+                build(**bad)
+
+    def test_labels_name_only_what_can_be_set(self):
+        got = f.labels()
+        for k, (dollars, _) in f.AMOUNT_FIELDS.items():
+            want = "deposits" if k == "13" else "++" if k in f.WORKED_OUT else f"{k} $$"
+            self.assertEqual(got[dollars], want)
+        for label in f.TEXT_LABELS.values():
+            group, _, name = label.partition(".")
+            if name:
+                self.assertIn(name, f.GROUPS[group])
 
 
 if __name__ == "__main__":
