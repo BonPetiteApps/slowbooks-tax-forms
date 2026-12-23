@@ -94,6 +94,25 @@ FROM_SLOWBOOKS = {
 # IRS: "Leave blank any data field (except lines 1, 2, and 12) with a value of zero."
 ALWAYS_SHOWN = {"2", "12"}
 
+# What an inputs file may hold, so a name this script doesn't know is said, not skipped
+INPUT_KEYS = {"deposits", "deposit_schedule", "overpayment", "trade_name", "signer_name",
+              "signer_title", "signer_phone", "designee", "company", "lines"}
+WORKED_OUT = {"12": "line 10 less line 11", "13": "set 'deposits' instead",
+              "14": "line 12 less the deposits", "15": "the deposits less line 12"}
+LINE_KEYS = (set(AMOUNTS) - set(WORKED_OUT)) | {"1", "16m1", "16m2", "16m3"}
+
+
+def unused_inputs(inp: dict) -> list[str]:
+    out = [f"'{k}' in the inputs file isn't a setting this script knows: ignored"
+           for k in inp if k not in INPUT_KEYS]
+    for k in inp.get("lines", {}):
+        if k in WORKED_OUT:
+            out.append(f"line {k} in the inputs file is ignored: it is always worked out ({WORKED_OUT[k]})")
+        elif k not in LINE_KEYS:
+            out.append(f"'{k}' under lines in the inputs file isn't a line this script fills: ignored "
+                       f"(it knows {', '.join(sorted(LINE_KEYS))})")
+    return out
+
 D0 = Decimal("0")
 
 
@@ -106,8 +125,8 @@ def dollars_cents(v: Decimal) -> tuple[str, str]:
 
 def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
     form, company = data["form"], {**data["company"], **inp.get("company", {})}
-    over = {k: Decimal(str(v)) for k, v in inp.get("lines", {}).items() if k != "1"}
-    warn = []
+    over = {k: Decimal(str(v)) for k, v in inp.get("lines", {}).items() if k in LINE_KEYS - {"1"}}
+    warn = unused_inputs(inp)
     q = int(form["quarter"])
     L = {k: Decimal(str(form[src])) for k, src in FROM_SLOWBOOKS.items()}
     L.update(over)
@@ -166,9 +185,8 @@ def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:
                     "(the prior quarter's line 12 also counts; see the line 16 instructions)")
     checks.add("16" + sched)
     if sched == "monthly":
-        months = [Decimal(m) for m in data.get("month_liability", [])]
-        if over.get("16m1") is not None:
-            months = [over.get(f"16m{i}", D0) for i in (1, 2, 3)]
+        months = [Decimal(m) for m in data.get("month_liability") or ("0", "0", "0")]
+        months = [over.get(f"16m{i}", m) for i, m in enumerate(months, 1)]
         for i, m in enumerate(months):
             if m != 0:  # blank when zero; the total always shows
                 vals.update(zip(MONTH_FIELDS[f"16m{i+1}"], dollars_cents(m)))

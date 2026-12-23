@@ -52,7 +52,11 @@ Copy `examples/941-inputs.example.json` and set:
 - `signer_name`, `signer_title`, `signer_phone`, `trade_name`.
 - `designee`: `{"name": ..., "phone": ..., "pin": "12345"}`, or `null` for "No".
 - `company`: any of `name`, `address`, `city`, `state`, `zip`, `ein` (overrides Settings).
-- `lines`: override any line, e.g. `{"1": 2, "8": "12.34", "16m1": "469.90"}`.
+- `lines`: override a line, e.g. `{"1": 2, "8": "12.34", "16m1": "469.90"}`. Give the line's
+  number and the whole amount. (On a `--labels` copy, `8$` and `8c` are the dollars and cents
+  boxes of line `8`; a name in brackets, like `[f1_57[0]]`, is a box this script doesn't fill.)
+  Lines 12 to 15 are always worked out: change `deposits` to change 13, 14 and 15. A `check:`
+  line names anything in the file that wasn't used.
 
 ## 3. Fill
 
