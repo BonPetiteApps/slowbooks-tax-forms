@@ -3,8 +3,16 @@
 Fills the IRS Form 8825 from SlowBooks Pro's P&L by Class.
 
 > **No warranty, not tax advice.** See the [main README](../../README.md) for that, setup and the common options.
-> Run the commands below from this folder. `python` means the one from the main README's setup:
-> `../../.venv/bin/python`.
+> Do the main README's setup first, then run the commands below **from this folder**. They use the
+> Python that setup installed (`../../.venv/bin/python`; on Windows, `..\..\.venv\Scripts\python`).
+
+## Try it first, with made-up figures
+
+```
+../../.venv/bin/python fill_8825.py examples/pl_by_class.example.csv examples/8825.example.json try_8825.pdf
+```
+
+Open `try_8825.pdf`. Then do the same with your own figures:
 
 ## 1. Get the P&L by Class, long layout
 
@@ -50,7 +58,7 @@ found in such a class is reported, in case a property is missing from the config
 ## 3. Fill
 
 ```
-python fill_8825.py pl_by_class.csv my_8825.json 8825.pdf
+../../.venv/bin/python fill_8825.py pl_by_class.csv my_8825.json 8825.pdf
 ```
 
 You get:

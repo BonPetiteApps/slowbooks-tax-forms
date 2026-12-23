@@ -3,15 +3,24 @@
 Fills the IRS Form 941 from SlowBooks Pro's payroll figures.
 
 > **No warranty, not tax advice.** See the [main README](../../README.md) for that, setup and the common options.
-> Run the commands below from this folder. `python` means the one from the main README's setup:
-> `../../.venv/bin/python`.
+> Do the main README's setup first, then run the commands below **from this folder**. They use the
+> Python that setup installed (`../../.venv/bin/python`; on Windows, `..\..\.venv\Scripts\python`).
+
+## Try it first, with made-up figures
+
+```
+../../.venv/bin/python gather_941.py try.json examples/941-figures.example.json examples/payroll.example.json examples/settings.example.json
+../../.venv/bin/python fill_941.py try.json try_941.pdf --inputs examples/941-inputs.example.json
+```
+
+Open `try_941.pdf`. Then do the same with your own figures:
 
 ## 1. Save three pages from SlowBooks
 
 Print the addresses for your install, year and quarter:
 
 ```
-python gather_941.py --urls http://localhost:3001 2027 1
+../../.venv/bin/python gather_941.py --urls http://localhost:3001 2027 1
 ```
 
 Signed in to SlowBooks as an administrator, open each one and save it as a `.json` file (any name):
@@ -25,15 +34,12 @@ Signed in to SlowBooks as an administrator, open each one and save it as a `.jso
 Then put them together, in any order:
 
 ```
-python gather_941.py q1.json figures.json payroll.json settings.json
+../../.venv/bin/python gather_941.py q1.json figures.json payroll.json settings.json
 ```
 
 The script only reads those files. It never contacts SlowBooks, so it needs no password or API
 token and can't change your books. **The payroll file lists everyone's pay: delete it when
 you're done.** `q1.json` has totals and the company's details, but no employee's name or pay.
-
-To try it with made-up figures, use the three `.example.json` files in `examples/`
-(`941-figures`, `payroll`, `settings`).
 
 ## 2. Fill in what SlowBooks doesn't know
 
@@ -51,7 +57,7 @@ Copy `examples/941-inputs.example.json` and set:
 ## 3. Fill
 
 ```
-python fill_941.py q1.json q1_941.pdf --inputs my_inputs.json
+../../.venv/bin/python fill_941.py q1.json q1_941.pdf --inputs my_inputs.json
 ```
 
 Read every `check:` line. It warns about guesses (deposit schedule), missing inputs (deposits,
@@ -82,4 +88,4 @@ and a form year that doesn't match the quarter.
 
 ## Test
 
-`python -m unittest` (made-up figures only).
+`../../.venv/bin/python -m unittest` (made-up figures only).
