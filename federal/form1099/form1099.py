@@ -53,12 +53,14 @@ def read(books, year: int) -> dict:
     summary = {x["vendor_id"]: x for x in books.get("/api/reports/1099-summary", year=year)["items"]}
     least, out = fig.BOXES["NEC"]["1a"][1], []
     for v in books.get("/api/vendors"):
-        paid = fig.Decimal(books.get(f"/api/vendors/{v['id']}/payment-history", start_date=f"{year}-01-01",
-                                     end_date=f"{year}-12-31")["total"])
+        history = books.get(f"/api/vendors/{v['id']}/payment-history", start_date=f"{year}-01-01",
+                            end_date=f"{year}-12-31")
+        paid = fig.Decimal(history["total"])
         s = summary.get(v["id"])
         if s and (paid > 0 or s["total_paid"] > 0):
             out.append({**{k: v.get(k) for k in KEPT}, "is_1099": True, "type": s["vendor_1099_type"],
-                        "w9": s["w9_on_file"], "counts": fig.Decimal(str(s["total_paid"])), "paid": paid})
+                        "w9": s["w9_on_file"], "counts": fig.Decimal(str(s["total_paid"])), "paid": paid,
+                        "paid_from": by_account(history["rows"])})
         elif not s and paid >= least:
             out.append({"id": v["id"], "name": v["name"], "is_1099": False, "paid": paid})
     version = books.get("/health").get("version")
@@ -66,6 +68,17 @@ def read(books, year: int) -> dict:
     return {"read": datetime.now().astimezone().isoformat(timespec="seconds"), "from": books.base,
             "company_file": books.served, "slowbooks_version": version,
             "requests": [*asked, f"/api/vendors/(each)/payment-history for {year}"], "year": year, "vendors": out}
+
+
+def by_account(rows: list[dict]) -> dict:
+    """What a vendor was paid from each account. Money entered on Enter Expenses is
+    apart: SlowBooks doesn't count it toward a 1099."""
+    out: dict[str, fig.Decimal] = {}
+    for r in rows:
+        if not r["is_voided"]:
+            name = (r["paid_from"] or "unknown account") + (fig.EXPENSES if r["kind"] == "expense" else "")
+            out[name] = out.get(name, fig.D0) + fig.Decimal(r["amount"])
+    return out
 
 
 def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:

@@ -41,7 +41,8 @@ too: press Return when it asks for each SSN.
 ## 1. Read the year
 
 Make a token in SlowBooks as an administrator, under **Settings → Users and security → API Tokens**:
-role **bookkeeper**, with **Can run payroll** ticked. It can do more than this script needs, so
+role **read-only**, with **Can read tax forms** ticked (SlowBooks 2.33.4 or later). It can't change
+anything, but it can read what's on the W-2s, and most of your books, so
 revoke it as soon as the figures are read. The script only reads.
 
 ```

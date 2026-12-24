@@ -99,7 +99,13 @@ def notes(data: dict) -> list[str]:
     if months != total:
         out.append(f"the pay runs' taxes add to {months} but SlowBooks' 941 says {total}. Opening balances "
                    "can't be split by month: set 16m1 to 16m3 under lines")
-    if data["line1"] != form["num_employees"]:
+    if "line_1_employees" in form:  # SlowBooks 2.33.4 on works out line 1 too
+        if data["line1"] != form["line_1_employees"]:
+            out.append(f"line 1: {data['line1']} by the pay runs, but SlowBooks says {form['line_1_employees']}")
+        if form.get("line_1_opening_employees"):
+            out.append(f"line 1: {form['line_1_opening_employees']} more had wages in the opening balances, which don't say "
+                       "when they were paid. Set 1 under lines if they belong on it")
+    elif data["line1"] != form["num_employees"]:
         day = twelfth(int(form["year"]), int(form["quarter"]))
         out.append(f"line 1: {data['line1']} paid for the pay period that includes {day:%B %d}; SlowBooks "
                    f"counts {form['num_employees']} paid at any time in the quarter")

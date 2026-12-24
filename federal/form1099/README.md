@@ -56,7 +56,11 @@ Security numbers: only your user can open it. Don't put it in a shared folder.
 | `copies/` | A PDF for each vendor, with only the last four digits of their tax ID |
 
 **What counts:** SlowBooks' 1099 Summary. It leaves out payments by credit card, which the card
-company reports. (Before SlowBooks 2.33.4 it left out card charges but not bills paid by card.)
+company reports. **Use SlowBooks 2.33.5 or later:** earlier versions count some card payments, or miss
+what you paid a vendor ahead of their bills. The script knows which version it read and warns you.
+
+**What doesn't count but may need to:** payments entered on **Enter Expenses**. The script shows what each
+vendor was paid from each account when that's more than SlowBooks counts, and points these out.
 
 ## 2. Add what SlowBooks doesn't have
 

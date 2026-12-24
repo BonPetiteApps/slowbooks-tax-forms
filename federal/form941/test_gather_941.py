@@ -68,6 +68,13 @@ class Gather(unittest.TestCase):
     def test_mismatch_is_said(self):
         self.assertIn("add to", g.notes(g.gather(load("tax-forms-941"), load("payroll")[1:]))[0])
 
+    def test_line_1_from_slowbooks(self):
+        out = g.gather(load("tax-forms-941"), load("payroll"))
+        out["form"].update(line_1_employees=1, line_1_opening_employees=0)  # 2.33.4 on
+        self.assertEqual(g.notes(out), [])
+        out["form"].update(line_1_employees=2, line_1_opening_employees=1)
+        self.assertEqual([n.split(",")[0] for n in g.notes(out)], ["line 1: 1 by the pay runs", "line 1: 1 more had wages in the opening balances"])
+
     def test_reads_back_to_the_quarter_and_stops(self):
         runs = [run("2026-01-01", "2026-01-31", f"2026-{1 + n // 28:02d}-{1 + n % 28:02d}", 1, id=n) for n in range(80)]
         runs += [run("2020-01-01", "2020-01-31", "2020-01-31", 1, id=1000 + n) for n in range(200)]

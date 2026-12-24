@@ -57,6 +57,13 @@ def fingerprint(path: pathlib.Path) -> str:
     return f"sha256 {hashlib.sha256(path.read_bytes()).hexdigest()[:16]}"
 
 
+def older(data: dict, version: str) -> bool:
+    """Whether the SlowBooks these figures were read from is before this version.
+    One that didn't say isn't."""
+    have, want = ([int(n) for n in re.findall(r"\d+", str(v or ""))[:3]] for v in (data.get("slowbooks_version"), version))
+    return bool(have) and have < want
+
+
 def script_version() -> str:
     try:
         r = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"],

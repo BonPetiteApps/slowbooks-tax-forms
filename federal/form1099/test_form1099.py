@@ -115,10 +115,27 @@ class Who(Case):
             self.vendor(3).update(change)
             self.assertTrue(any(words in p for p in self.figures()[2]), words)
 
-    def test_old_slowbooks_counts_card_payments(self):
-        self.assertFalse(any("2.33.4" in n for n in self.figures()[3]))
-        self.data["slowbooks_version"] = "2.33.3"
-        self.assertTrue(any("before 2.33.4" in n for n in self.figures()[3]))
+    def test_old_slowbooks(self):
+        for version, card, ahead in (("2.33.3", 1, 1), ("2.33.4", 0, 1), ("2.33.5", 0, 0), ("2.34.0", 0, 0), (None, 0, 0)):
+            self.data["slowbooks_version"] = version
+            notes = " ".join(self.figures()[3])
+            self.assertEqual((notes.count("counts bills paid by credit card"), notes.count("ahead of their bills")),
+                             (card, ahead), version)
+
+    def test_paid_from(self):
+        self.assertIn("From Checking 8,450.25, Visa 1,200.00.", " ".join(self.figures()[3]))
+        rows = [{"kind": k, "paid_from": a, "amount": x, "is_voided": v} for k, a, x, v in (
+            ("bill_payment", "Checking", "10.00", False), ("bank_entry", "Checking", "5.00", False),
+            ("bill_payment", "Checking", "99.00", True), ("expense", "Checking", "7.00", False))]
+        kept = m.by_account(rows)
+        self.assertEqual(kept, {"Checking": D("15.00"), "Checking (Enter Expenses)": D("7.00")})
+        self.data["vendors"][0]["paid_from"] = kept
+        self.assertTrue(any("never counts Enter Expenses" in n for n in self.figures()[3]))
+        storage = next(v for v in self.data["vendors"] if v["name"] == "Hilltop Storage")  # MISC: said even with no box or count
+        storage.update(counts=0, paid_from={"Checking (Enter Expenses)": 4800})
+        for box in ({}, {"8": {"box": "MISC 1"}}):
+            self.inp["vendors"] = box
+            self.assertTrue(any(n.startswith("Hilltop Storage: paid 4,800.00 in all") for n in self.figures()[3]))
 
     def test_wrong_vendor(self):
         self.mine(7, who="Somebody Else")
@@ -254,7 +271,7 @@ class Command(Case):
                 if "summary" in path:
                     return {"items": [{"vendor_id": 1, "total_paid": D(2500), "vendor_1099_type": "NEC", "w9_on_file": True}]}
                 if "history" in path:
-                    return {"total": {"1": "2600.00", "2": "9000.00", "3": "50.00"}[path.split("/")[3]]}
+                    return {"total": {"1": "2600.00", "2": "9000.00", "3": "50.00"}[path.split("/")[3]], "rows": []}
                 if path == "/health":
                     return {"version": "9"}
                 return [{"id": i, "name": f"V{i}", "tax_id": "12-3456780", "email": "x@example.com"} for i in (1, 2, 3)]

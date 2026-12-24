@@ -20,9 +20,10 @@ your own figures:
 Signed in as an administrator: **Settings → Users and security → API Tokens**. Make one with
 the role **bookkeeper** and tick **Can run payroll**. Copy it: SlowBooks shows it once.
 
-**That token can do more than this script needs.** SlowBooks has no token that can only *read*
-payroll yet, so this one could also change your daily books and payroll. What the script does
-about it:
+**That token can do more than this script needs:** it could also change your daily books and
+payroll. SlowBooks 2.33.4's **Can read tax forms** isn't enough here yet, because the 941 figures
+don't have line 16's tax by month, so the script reads the pay runs for it. SlowBooks is adding the
+months to its 941, and this will change once they're released. What the script does about it:
 
 - It only ever reads: the 941 figures, the pay runs and the version number. It never asks for
   Settings or the employee list.

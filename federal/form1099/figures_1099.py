@@ -10,10 +10,12 @@ import unicodedata
 from decimal import Decimal, InvalidOperation
 
 import tax_ids
+from filing import older
 
 YEARS = {2026}  # the years whose rules and form these are
 D0, CENT = Decimal("0"), Decimal("0.01")
 ANY = CENT
+EXPENSES = " (Enter Expenses)"
 # Each box's amount: what it's for, and the least that needs a form (IRS instructions, Rev. December 2026).
 # None: goes along on a form that is needed for another box, but doesn't need one by itself.
 BOXES = {
@@ -228,10 +230,12 @@ def figures(data: dict, inp: dict) -> tuple[dict, list[dict], list[str], list[st
     if year not in YEARS:
         problems.append(f"the amounts and form here are for {', '.join(map(str, sorted(YEARS)))}, not {year}: "
                         "the IRS changes them")
-    version = [int(n) for n in re.findall(r"\d+", str(data.get("slowbooks_version") or ""))[:3]]
-    if version and version < [2, 33, 4]:
-        notes.append("SlowBooks before 2.33.4 counts bills paid by credit card toward a 1099, and they don't belong "
-                     "there: update it and read again, or give \"amounts\" for vendors you paid that way")
+    if older(data, "2.33.4"):
+        notes.append(f"SlowBooks {data['slowbooks_version']} counts bills paid by credit card toward a 1099, and they "
+                     "don't belong there. Update to 2.33.5 and read again, or give \"amounts\" for vendors paid by card")
+    if older(data, "2.33.5"):
+        notes.append(f"SlowBooks {data['slowbooks_version']} doesn't count what you paid a vendor ahead of their bills. "
+                     "2.33.5 does: update and read again if you did that")
     marked = {str(v["id"]): v for v in data["vendors"] if v["is_1099"]}
     unmarked = {str(v["id"]): v for v in data["vendors"] if not v["is_1099"]}
     forms, left_out, by_tin = [], [], {}
@@ -253,15 +257,19 @@ def figures(data: dict, inp: dict) -> tuple[dict, list[dict], list[str], list[st
             continue
         counts, paid = (Decimal(str(sb.get(k) or 0)).quantize(CENT) for k in ("counts", "paid"))
         v, amounts = vendor_of(sb, mine, key), amounts_of(sb, mine, who)
+        if sb and not mine.get("amounts") and paid - counts >= CENT:
+            how = {k: Decimal(str(x)) for k, x in (sb.get("paid_from") or {}).items()}
+            direct = any(k.endswith(EXPENSES) for k in how)
+            notes.append(f"{who}: paid {paid:,.2f} in all, and SlowBooks counts {counts:,.2f} toward a 1099."
+                         + (" From " + ", ".join(f"{k} {x:,.2f}" for k, x in how.items()) + "." if how else "")
+                         + (" SlowBooks never counts Enter Expenses. If that came from a bank account, give \"amounts\" "
+                            "with it added" if direct else
+                            " Leaving out a card is right; leaving out a bank account may not be"))
         if not amounts:
             if counts >= 10:
                 problems.append(f"{who}: paid {counts:,.2f} as a MISC vendor. Which box? Add e.g. \"box\": \"MISC 1\" "
                                 "(rents) under vendors")
             continue
-        if sb and not mine.get("amounts") and paid - counts >= CENT:
-            notes.append(f"{who}: paid {paid:,.2f} in all, and SlowBooks counts {counts:,.2f} toward a 1099. The rest "
-                         "is card payments, payments not applied to a bill, or lines on non-expense accounts: "
-                         "check that's right")
         if sb and mine.get("amounts"):
             put = sum((x for f, b in amounts.items() for k, x in b.items() if BOXES[f][k][1] is not None and k != "4"), D0)
             if put != counts:

@@ -2,7 +2,7 @@
   "read": "2027-01-08T09:30:00-07:00",
   "from": "http://localhost:3001",
   "company_file": null,
-  "slowbooks_version": "2.33.4",
+  "slowbooks_version": "2.33.5",
   "requests": [
     "/api/reports/1099-summary?year=2026",
     "/api/vendors",
@@ -26,7 +26,8 @@
       "type": "NEC",
       "w9": true,
       "counts": 8450.25,
-      "paid": 9650.25
+      "paid": 9650.25,
+      "paid_from": {"Checking": 8450.25, "Visa": 1200.00}
     },
     {
       "id": 5,
