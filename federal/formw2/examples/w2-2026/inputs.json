@@ -1,0 +1,41 @@
+{
+  "bso_user_id": "MADEUP01",
+  "company": {
+    "name": "Maple Street Rentals Inc",
+    "address": "12 Maple St",
+    "address2": "",
+    "city": "Springfield",
+    "state": "ID",
+    "zip": "83800",
+    "ein": "12-3456789"
+  },
+  "contact": {
+    "name": "Jordan Owner",
+    "phone": "208-555-0100",
+    "email": "jordan@example.com"
+  },
+  "kind_of_employer": "N",
+  "states": {
+    "ID": {
+      "account": "000123456",
+      "filing_cycle": "Q",
+      "payments": "2300"
+    }
+  },
+  "employees": {
+    "1": {
+      "who": "Jordan Owner",
+      "middle": "Q",
+      "suffix": "",
+      "boxes": {}
+    },
+    "2": {
+      "who": "Casey Helper",
+      "middle": "",
+      "suffix": "",
+      "boxes": {
+        "12TT": "150.25"
+      }
+    }
+  }
+}

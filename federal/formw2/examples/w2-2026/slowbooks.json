@@ -1,0 +1,114 @@
+{
+  "read": "2027-01-04T09:00:00-07:00",
+  "from": "http://localhost:3001",
+  "company_file": null,
+  "slowbooks_version": "2.33.2",
+  "requests": [
+    "(made up)"
+  ],
+  "year": 2026,
+  "w3": {
+    "year": 2026,
+    "num_w2": 2,
+    "box1_federal_wages": 71456.78,
+    "box2_federal_tax_withheld": 5514.86,
+    "box3_ss_wages": 73456.78,
+    "box4_ss_tax_withheld": 4554.32,
+    "box5_medicare_wages": 73456.78,
+    "box6_medicare_tax_withheld": 1065.12,
+    "box16_state_wages": 71456.78,
+    "box17_state_income_tax": 2371.4,
+    "box12a_deferred_compensation": 2000.0
+  },
+  "w2": [
+    {
+      "year": 2026,
+      "employee_id": 1,
+      "num_stubs": 26,
+      "employee": {
+        "id": 1,
+        "name": "Jordan Owner",
+        "first_name": "Jordan",
+        "last_name": "Owner",
+        "ssn_last_four": "1120",
+        "address1": "12 Maple St",
+        "address2": null,
+        "city": "Springfield",
+        "state": "ID",
+        "zip": "83800",
+        "work_state": "ID"
+      },
+      "box1_federal_wages": 48000.0,
+      "box2_federal_tax_withheld": 4310.5,
+      "box3_ss_wages": 50000.0,
+      "box4_ss_tax_withheld": 3100.0,
+      "box5_medicare_wages": 50000.0,
+      "box6_medicare_tax_withheld": 725.0,
+      "box16_state_wages": 48000.0,
+      "box17_state_income_tax": 1716.0,
+      "gross_pay": 50000.0,
+      "pretax_deductions": 2000.0,
+      "box12": [
+        {
+          "code": "D",
+          "amount": 2000.0
+        }
+      ],
+      "box13_retirement_plan": true
+    },
+    {
+      "year": 2026,
+      "employee_id": 2,
+      "num_stubs": 26,
+      "employee": {
+        "id": 2,
+        "name": "Casey Helper",
+        "first_name": "Casey",
+        "last_name": "Helper",
+        "ssn_last_four": "9999",
+        "address1": "340 Oak Ave",
+        "address2": "Apt 4",
+        "city": "Springfield",
+        "state": "ID",
+        "zip": "83800",
+        "work_state": "ID"
+      },
+      "box1_federal_wages": 23456.78,
+      "box2_federal_tax_withheld": 1204.36,
+      "box3_ss_wages": 23456.78,
+      "box4_ss_tax_withheld": 1454.32,
+      "box5_medicare_wages": 23456.78,
+      "box6_medicare_tax_withheld": 340.12,
+      "box16_state_wages": 23456.78,
+      "box17_state_income_tax": 655.4,
+      "gross_pay": 23456.78,
+      "pretax_deductions": 0.0
+    }
+  ],
+  "quarters": [
+    {
+      "quarter": 1,
+      "federal_income_tax_withheld": 1378.71,
+      "social_security_wages": 18364.19,
+      "medicare_wages": 18364.19
+    },
+    {
+      "quarter": 2,
+      "federal_income_tax_withheld": 1378.71,
+      "social_security_wages": 18364.19,
+      "medicare_wages": 18364.19
+    },
+    {
+      "quarter": 3,
+      "federal_income_tax_withheld": 1378.71,
+      "social_security_wages": 18364.19,
+      "medicare_wages": 18364.19
+    },
+    {
+      "quarter": 4,
+      "federal_income_tax_withheld": 1378.73,
+      "social_security_wages": 18364.21,
+      "medicare_wages": 18364.21
+    }
+  ]
+}

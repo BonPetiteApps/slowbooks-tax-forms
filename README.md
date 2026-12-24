@@ -6,9 +6,11 @@ and put them on the government's own tax forms.
 | Form | For | Last checked with |
 |---|---|---|
 | [Form 941](federal/form941/) | Quarterly payroll | SlowBooks Pro 2.33.2, IRS form Rev. March 2026 |
+| [W-2 and W-3](federal/formw2/) | Yearly wages: the file SSA and Idaho take, and employees' copies | SlowBooks Pro 2.33.2, SSA's 2026 layout, IRS form 2026 |
 | [Form 8825](federal/form8825/) | Rental real estate (1120-S, 1065) | SlowBooks Pro 2.33.2, IRS form Rev. December 2025 |
 
-The output is the real IRS form, still editable: check it, fix anything by hand, sign it.
+The 941 and 8825 come out on the real IRS form, still editable: check it, fix anything by hand,
+sign it. W-2s come out as a file to upload, plus each employee's copies on the IRS form.
 
 > **On a Mac, don't judge or print the editable form in Preview.** Preview ignores how the file
 > says each box should look and redraws the boxes itself, so text can be cut off or out of place:
@@ -28,7 +30,7 @@ The output is the real IRS form, still editable: check it, fix anything by hand,
 **Your figures stay with you.** Everything runs on your own computer and is written there. The
 scripts read your SlowBooks with an API token you make for them: they only read, never change
 anything, never save the token, and send it nowhere but the address you give. The 8825 needs only
-a read-only token; the 941 needs one that can run payroll. Nothing goes to the IRS or anyone else.
+a read-only token; the 941 and W-2s need one that can run payroll. Nothing goes to the IRS or anyone else.
 
 ## Setup
 
@@ -44,11 +46,12 @@ computer's own Python.
 
 Download the blank forms from irs.gov for the year you're filing and put them in `forms/`:
 [f941.pdf](https://www.irs.gov/pub/irs-pdf/f941.pdf),
-[f8825.pdf](https://www.irs.gov/pub/irs-pdf/f8825.pdf). (Or point to one anywhere with `--form`.)
+[f8825.pdf](https://www.irs.gov/pub/irs-pdf/f8825.pdf),
+[fw2--2026.pdf](https://www.irs.gov/pub/irs-prior/fw2--2026.pdf). (Or point to one anywhere with `--form`.)
 
 Then follow the form's own README. Each has an `examples/` folder with made-up figures to try.
 
-## Options on every form
+## Options on the 941 and 8825
 
 | Option | What |
 |---|---|
@@ -64,7 +67,7 @@ Then follow the form's own README. Each has an `examples/` folder with made-up f
 taxform              runs a form's script: ./taxform 941 ...
 common/              shared: PDF filling, reading SlowBooks, the filing folders
 federal/<form>/      one folder per form
-states/<state>/      state forms, when there are some
+states/<state>/      a state's part: Idaho's W-2 records
 forms/               the blank PDFs you download (not in the repository)
 filings/             your quarters and years (not in the repository: back it up)
 ```

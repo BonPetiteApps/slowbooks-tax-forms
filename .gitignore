@@ -5,6 +5,7 @@ filings/
 *.json
 *.png
 *-worksheet*.txt
+*-efw2*.txt
 !**/examples/**/*.json
 
 .venv/

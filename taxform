@@ -14,6 +14,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FORMS = {
     "941": ("federal/form941/form941.py", "quarterly payroll"),
+    "w2": ("federal/formw2/formw2.py", "W-2s and W-3, federal and Idaho"),
     "8825": ("federal/form8825/form8825.py", "rental real estate"),
 }
 VENV = os.path.join(ROOT, ".venv")
