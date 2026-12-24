@@ -133,7 +133,7 @@ def make_copies(folder: pathlib.Path, year: int, c: dict, people: list[dict], a,
     out.mkdir(mode=0o700, exist_ok=True)
     for e in people:
         path = out / f"w2-{year}-{copy_name(e)}.pdf"
-        copies_w2.write(form, c, e, path)
+        copies_w2.write(form, c, e, path, a.font)
         path.chmod(0o600)
     if form.resolve() != kept.resolve():
         shutil.copyfile(form, kept)
@@ -198,6 +198,8 @@ def main():
                                                       "name, as SlowBooks' Settings show it")
     ap.add_argument("--wage-file", action="store_true", help="write the file to upload (asks for each SSN)")
     ap.add_argument("--form", help="the blank W-2 (default: this folder's, else forms/fw2--YEAR.pdf)")
+    ap.add_argument("--font", choices=("courier", "form"), default="courier",
+                    help="on the copies: black Courier (default) or the form's own, small and blue")
     a = ap.parse_args()
     folder, year = folder_for(a.year)
     if a.address:

@@ -81,6 +81,8 @@ if these are the company's last W-2s), `employer_pin`, `resubmission_wfid`.
   file has room for 22 characters of street address.
 - `boxes`: amounts SlowBooks doesn't have, or to replace one it does, e.g. `{"12TT": "150.25"}`.
 
+The names are the box numbers printed on the W-2, so there's no `--labels` as on the 941:
+
 | Under `boxes` | |
 |---|---|
 | `"1"` to `"8"`, `"10"`, `"11"` | That box. `"11-457"` for a section 457 plan. |
@@ -124,7 +126,13 @@ digits with SlowBooks. SlowBooks never gives a token the full number, by design.
 3. Upload the same file to **Idaho's TAP**. SSA ignores Idaho's records.
 4. Give employees their copies.
 
-**Print the copies double-sided,** so each has its instructions on the back, and cut off the blank lower half.
+**Print the copies double-sided,** flipped on the long edge, so each has its instructions on the back.
+The IRS prints two W-2s to a page, for two employees; these leave the lower half white so nobody
+thinks they have a second one. Cut it off or leave it.
+
+The figures are in black Courier 10, smaller where a box is too narrow. `--font form` uses the form's
+own font, a small blue one.
+
 They show only the last four digits of the SSN, which the IRS allows on employees' copies.
 
 ## Tips

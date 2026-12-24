@@ -11,7 +11,8 @@ import pathlib
 import re
 import sys
 
-from pypdf import PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, NameObject
 
 import efw2
 import formfill
@@ -74,7 +75,7 @@ def sheets(c: dict, e: dict) -> list[dict]:
     return out
 
 
-def write(form: pathlib.Path, c: dict, e: dict, out: pathlib.Path) -> None:
+def write(form: pathlib.Path, c: dict, e: dict, out: pathlib.Path, font: str = "courier") -> None:
     done = PdfWriter()
     names = {}
     for f in PdfReader(form).get_fields():
@@ -90,10 +91,21 @@ def write(form: pathlib.Path, c: dict, e: dict, out: pathlib.Path) -> None:
             for flag, box in CHECKS.items():
                 if e[flag]:
                     vals[box_name(names, copy, box)] = "/1"
-        filled = formfill.fill(str(form), vals, font="form", flatten=True)
+        filled = formfill.fill(str(form), vals, font=font, flatten=True, shrink=True)
         for i in employee_pages(form):
-            done.add_page(filled.pages[i])
+            top_half(done.add_page(filled.pages[i]))
     formfill.save(done, str(out))
+
+
+def top_half(page: PageObject) -> None:
+    """The IRS prints two W-2s to a page, for two employees. Paint over the lower one:
+    left blank it looks unfinished, and filled in it looks like a second job."""
+    wide, high = float(page.mediabox.width), float(page.mediabox.height)
+    paint = DecodedStreamObject()
+    paint.set_data(f"q 1 g 0 0 {wide} {high / 2} re f Q".encode())
+    cover = PageObject.create_blank_page(width=wide, height=high)
+    cover[NameObject("/Contents")] = paint
+    page.merge_page(cover)
 
 
 def box_name(names: dict, copy: str, box: str) -> str:

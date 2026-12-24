@@ -274,6 +274,28 @@ class Copies(Case):
         for name in ("Copy B", "Copy C", "Copy 2"):
             self.assertTrue(any(name in p and "48,000.00" in p for p in pages), name)
 
+    @unittest.skipUnless(FORM.exists(), "needs forms/fw2--2026.pdf")
+    def test_lower_half_is_white(self):
+        import pypdfium2
+        c, people, _, _ = self.figures()
+        with tempfile.TemporaryDirectory() as tmp:
+            for font in ("courier", "form"):
+                out = pathlib.Path(tmp) / f"{font}.pdf"
+                copies_w2.write(FORM, c, people[0], out, font)
+                pdf = pypdfium2.PdfDocument(str(out))
+                for page in pdf:
+                    img = page.render(scale=1).to_pil().convert("L")
+                    self.assertEqual(img.crop((0, 398, 612, 792)).getextrema(), (255, 255))
+                    self.assertLess(img.crop((0, 0, 612, 396)).getextrema()[0], 100)
+                pdf.close()
+
+    def test_text_shrinks_only_when_it_has_to(self):
+        fits = copies_w2.formfill.fitted
+        self.assertEqual(fits("48,000.00", (0, 0, 119, 12)), 10)
+        self.assertEqual(fits("Jr", (0, 0, 19, 12)), 10)
+        self.assertEqual(fits("KOOTENAI COUNTY", (0, 0, 47, 12)), 5)  # never smaller
+        self.assertLess(fits("a\nb\nc", (0, 0, 121, 36)), 10)  # three lines in box 14a
+
 
 if __name__ == "__main__":
     unittest.main()
