@@ -15,6 +15,7 @@ folder of your own, with the quarter in its name (~/Taxes/941-2027-Q1). It holds
 
 --from asks for an API token at a hidden prompt. It is used for reading only and is
 never saved. See the README for how to make one.
+OPTIONS.md, in the main folder, explains every option.
 """
 import argparse
 import pathlib
@@ -78,7 +79,7 @@ def known_revision(form: pathlib.Path) -> bool:
 def fill(folder: pathlib.Path, year: int, quarter: int, a) -> None:
     saved, inputs = folder / "slowbooks.json", folder / "inputs.json"
     if not saved.exists():
-        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' address")
+        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' URL")
     data = load(saved)
     form = blank_form(folder, "f941", a.form)
     formfill.need_form(str(form))
@@ -125,9 +126,7 @@ def main():
     ap = argparse.ArgumentParser(prog="taxform 941", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("quarter", nargs="?", help="2027-Q1, or a folder with the quarter in its name")
-    ap.add_argument("--from", dest="address", metavar="ADDRESS", help="read the figures from SlowBooks here")
-    ap.add_argument("--company", metavar="FILE", help="on a server with several companies: the company's file "
-                                                      "name, as SlowBooks' Settings show it")
+    slowbooks.source_options(ap)
     ap.add_argument("--labels", metavar="OUT", help="a copy of the form showing what to call each box in inputs.json")
     ap.add_argument("--fields", metavar="OUT", help="for updating the script: a copy showing the form's own box names")
     ap.add_argument("--form", help="the blank form (default: this folder's, else forms/f941.pdf)")

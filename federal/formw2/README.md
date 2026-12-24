@@ -45,6 +45,8 @@ role **read-only**, with **Can read tax forms** ticked (SlowBooks 2.33.4 or late
 anything, but it can read what's on the W-2s, and most of your books, so
 revoke it as soon as the figures are read. The script only reads.
 
+With your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
+
 ```
 ./taxform w2 2026 --from http://localhost:3001
 ```

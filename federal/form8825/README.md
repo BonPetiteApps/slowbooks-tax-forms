@@ -29,7 +29,7 @@ token, and refuses plain `http` to any other computer. **Revoke the token when i
 
 ## 2. Read the year
 
-With your year and SlowBooks address:
+With your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)) and year:
 
 ```
 ./taxform 8825 2026 --from http://localhost:3001
@@ -123,8 +123,7 @@ without anything you typed into the other PDF.
 - **Calendar years only.**
 - **Each folder keeps its own blank form,** so filling an old year again uses the form it was
   first filled on. To change it, use `--form`.
-- **A server with several companies:** add `--company` and the company's file name, as SlowBooks'
-  Settings show it.
+- **A SlowBooks with several companies:** add [`--company`](../../OPTIONS.md#--company-which-company-in-it).
 - The box map is read from the form's own structure and was checked on **Rev. December 2025**; the
   script warns on another. `./taxform 8825 --labels labels.pdf` shows where everything goes.
 

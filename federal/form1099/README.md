@@ -39,7 +39,7 @@ Look at `1099-2026-worksheet.txt` and the PDFs in `copies` there.
 ## 1. Read the year
 
 Make a token in SlowBooks as an administrator, under **Settings → Users and security → API Tokens**,
-with the role **read-only**. Then:
+with the role **read-only**. Then, with your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
 
 ```
 ./taxform 1099 2026 --from http://localhost:3001

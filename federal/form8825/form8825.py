@@ -17,6 +17,7 @@ of your own, with the year in its name (~/Taxes/8825-2026). It holds:
 
 --from asks for an API token at a hidden prompt. A read-only token is enough. It is
 never saved. See the README for how to make one.
+OPTIONS.md, in the main folder, explains every option.
 """
 import argparse
 import csv
@@ -144,7 +145,7 @@ def write_forms(folder: pathlib.Path, name: str, form: str, sets: list, a) -> li
 def fill(folder: pathlib.Path, year: int, a) -> None:
     saved, config = folder / "slowbooks.json", folder / "config.json"
     if not saved.exists():
-        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' address")
+        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' URL")
     if not config.exists():
         sys.exit(f"no config.json in {short(folder)}: read SlowBooks again with --from to get a new one")
     data, cfg = load(saved), load(config)
@@ -202,11 +203,9 @@ def main():
     ap = argparse.ArgumentParser(prog="taxform 8825", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("year", nargs="?", help="2026, or a folder with the year in its name")
-    ap.add_argument("--from", dest="address", metavar="ADDRESS", help="read the figures from SlowBooks here")
+    slowbooks.source_options(ap)
     ap.add_argument("--basis", choices=("cash", "accrual"), help="with --from: the basis your return uses "
                                                                  "(default: the one SlowBooks' reports use)")
-    ap.add_argument("--company", metavar="FILE", help="on a server with several companies: the company's file "
-                                                      "name, as SlowBooks' Settings show it")
     ap.add_argument("--labels", metavar="OUT", help="a copy of the form with every box named")
     ap.add_argument("--form", help="the blank form (default: this folder's, else forms/f8825.pdf)")
     ap.add_argument("--font", choices=("courier", "form"), default="courier",

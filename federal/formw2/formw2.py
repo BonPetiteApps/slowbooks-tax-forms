@@ -15,6 +15,7 @@ your own, with the year in its name (~/Taxes/w2-2026). It holds:
 
 --from asks for an API token at a hidden prompt. It is used for reading only and is
 never saved. See the README for how to make one.
+OPTIONS.md, in the main folder, explains every option.
 """
 import argparse
 import getpass
@@ -193,9 +194,7 @@ def main():
     ap = argparse.ArgumentParser(prog="taxform w2", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("year", help="2026, or a folder with the year in its name")
-    ap.add_argument("--from", dest="address", metavar="ADDRESS", help="read the figures from SlowBooks here")
-    ap.add_argument("--company", metavar="FILE", help="on a server with several companies: the company's file "
-                                                      "name, as SlowBooks' Settings show it")
+    slowbooks.source_options(ap)
     ap.add_argument("--wage-file", action="store_true", help="write the file to upload (asks for each SSN)")
     ap.add_argument("--form", help="the blank W-2 (default: this folder's, else forms/fw2--YEAR.pdf)")
     ap.add_argument("--font", choices=("courier", "form"), default="courier",
@@ -216,7 +215,7 @@ def main():
     elif a.company:
         ap.error("--company goes with --from")
     if not (folder / "slowbooks.json").exists():
-        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' address")
+        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' URL")
 
     data, inputs = load(folder / "slowbooks.json"), folder / "inputs.json"
     if int(data["year"]) != year:

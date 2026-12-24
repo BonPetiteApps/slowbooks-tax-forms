@@ -2,8 +2,8 @@
 change your books.
 
 The token is asked for at a hidden prompt, used, and never written anywhere. It is
-sent only to the address you give: redirects and proxies are not followed, and
-plain http is refused unless the address is this computer.
+sent only to the URL you give: redirects and proxies are not followed, and
+plain http is refused unless the URL is on this computer.
 """
 import getpass
 import ipaddress
@@ -19,6 +19,14 @@ from urllib.parse import urlencode, urlsplit
 TIMEOUT = 60
 
 
+def source_options(ap) -> None:
+    """The options every form has for reading SlowBooks."""
+    ap.add_argument("--from", dest="address", metavar="URL", help="read the figures from the SlowBooks at this URL: what "
+                    "your browser shows, up to and including the port, like http://localhost:3001")
+    ap.add_argument("--company", metavar="NAME.db", help="only when that SlowBooks holds several companies: which one, "
+                    "as its Settings > API Tokens shows it")
+
+
 def base_address(given: str) -> str:
     """scheme://host:port of what was typed, once it is safe to send a token to."""
     u = urlsplit(given.strip() if "://" in given else "http://" + given.strip())
@@ -27,7 +35,7 @@ def base_address(given: str) -> str:
     except ValueError:
         sys.exit(f"{given}: the port isn't a number")
     if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
-        sys.exit(f"{given}: give an address like http://localhost:3001")
+        sys.exit(f"{given}: give a URL like http://localhost:3001")
     if u.scheme == "http" and not _this_computer(u.hostname, port or 80):
         sys.exit(f"{given}: plain http would send the token and your figures across the network unencrypted. "
                  "Use the server's https address, or run this on the computer SlowBooks runs on")
@@ -81,12 +89,12 @@ class SlowBooks:
         try:
             return json.loads(body, parse_float=Decimal)
         except ValueError:
-            sys.exit(f"{self.base}{path} didn't answer with data: is that SlowBooks' address?")
+            sys.exit(f"{self.base}{path} didn't answer with data: is that SlowBooks' URL?")
 
 
 def _reason(e: urllib.error.HTTPError) -> str:
     if 300 <= e.code < 400:
-        return "it points to another address. Give that address with --from if you trust it"
+        return "it points to another URL. Give that one with --from if you trust it"
     if e.code == 403:
         return "this token isn't allowed to read it. The form's README says what kind it needs"
     try:

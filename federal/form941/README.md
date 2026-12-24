@@ -28,14 +28,14 @@ months to its 941, and this will change once they're released. What the script d
 - It only ever reads: the 941 figures, the pay runs and the version number. It never asks for
   Settings or the employee list.
 - It asks for the token at a hidden prompt, uses it, and forgets it. It isn't saved or shown.
-- It sends it only to the address you give, and refuses plain `http` to any other computer.
+- It sends it only to the URL you give, and refuses plain `http` to any other computer.
 
 **Revoke the token when it's done.** You only need one for a few seconds each quarter; make a
 new one next time.
 
 ## 2. Read the quarter
 
-With your SlowBooks address, year and quarter:
+With your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)), year and quarter:
 
 ```
 ./taxform 941 2027-Q1 --from http://localhost:3001
@@ -131,8 +131,7 @@ answer "where did this number come from?" later.
   preparer block, the direct-deposit refund boxes (15c–15e).
 - **Each folder keeps its own blank form,** so filling an old quarter again uses the form it was
   first filled on, even after you download a newer one. To change it, use `--form`.
-- **A server with several companies:** add `--company` and the company's file name, as SlowBooks'
-  Settings show it.
+- **A SlowBooks with several companies:** add [`--company`](../../OPTIONS.md#--company-which-company-in-it).
 - The box map was made for **Rev. March 2026**; the script warns on another revision.
   To update the map in `fill_941.py`, run `./taxform 941 --fields fields.pdf`: every box shows its
   key in the map, or in brackets the IRS's own field name if it isn't mapped.

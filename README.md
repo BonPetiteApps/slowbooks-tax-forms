@@ -30,7 +30,7 @@ sign it. W-2s and 1099s come out as a file to upload, plus each person's copies 
 
 **Your figures stay with you.** Everything runs on your own computer and is written there. The
 scripts read your SlowBooks with an API token you make for them: they only read, never change
-anything, never save the token, and send it nowhere but the address you give. Nothing goes to the
+anything, never save the token, and send it nowhere but the URL you give. Nothing goes to the
 IRS or anyone else.
 
 | Form | The token it needs |
@@ -61,20 +61,16 @@ Download the blank forms from irs.gov for the year you're filing and put them in
 
 Then follow the form's own README. Each has an `examples/` folder with made-up figures to try.
 
-## Options on the 941 and 8825
+## Options
 
-| Option | What |
-|---|---|
-| `--labels out.pdf` | A copy of the form where the boxes show what goes in them. |
-| `--flatten` | Print the values into the page: looks the same in every viewer, no longer editable. Use it for the copy you print or file. |
-| `--font form` | Keep the form's own font. Default is Courier 10, which the 941 instructions ask for "if possible". |
-
-`.venv/bin/python common/render.py <pdf> <prefix>` writes a PNG per page, to look at a fill.
+[OPTIONS.md](OPTIONS.md) explains every option, which forms have it, and what `--from` and `--company` mean.
+To look at a filled form as a picture, `.venv/bin/python common/render.py <pdf> <prefix>` writes a PNG per page.
 
 ## Layout, and adding a form
 
 ```
 taxform              runs a form's script: ./taxform 941 ...
+OPTIONS.md           every option, for every form
 common/              shared: PDF filling, reading SlowBooks, the filing folders
 federal/<form>/      one folder per form
 states/<state>/      a state's part: Idaho's W-2 records

@@ -17,6 +17,7 @@ your own, with the year in its name (~/Taxes/1099-2026). It holds:
 
 --from asks for an API token at a hidden prompt. A read-only one is enough. It is never
 saved. See the README for how to make one.
+OPTIONS.md, in the main folder, explains every option.
 """
 import argparse
 import os
@@ -249,9 +250,7 @@ def main():
     ap = argparse.ArgumentParser(prog="taxform 1099", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("year", help="2026, or a folder with the year in its name")
-    ap.add_argument("--from", dest="address", metavar="ADDRESS", help="read the figures from SlowBooks here")
-    ap.add_argument("--company", metavar="FILE", help="on a server with several companies: the company's file "
-                                                      "name, as SlowBooks' Settings show it")
+    slowbooks.source_options(ap)
     ap.add_argument("--iris", action="store_true", help="fill in the IRS's upload template (has full tax IDs)")
     ap.add_argument("--preprinted", action="store_true", help="the text of Copy A and Form 1096, for red paper forms")
     ap.add_argument("--nudge", type=inches, default=(0, 0), metavar="RIGHT,DOWN",
@@ -279,7 +278,7 @@ def main():
         ap.error("--company goes with --from")
     saved, inputs = folder / "slowbooks.json", folder / "inputs.json"
     if not saved.exists() and not inputs.exists():
-        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' address")
+        sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' URL")
 
     data = load(saved) if saved.exists() else {"year": year, "vendors": [], "from": "inputs.json only"}
     if int(data["year"]) != year:

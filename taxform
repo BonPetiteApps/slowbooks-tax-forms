@@ -47,7 +47,7 @@ def main():
         print("Forms:")
         for name, (_, what) in FORMS.items():
             print("  %-6s %s" % (name, what))
-        print("\n./taxform <form> --help   says what that form takes")
+        print("\n./taxform <form> --help   says what that form takes. OPTIONS.md explains every option")
         sys.exit(0 if sys.argv[1:] in ([], ["-h"], ["--help"]) else 2)
     try:
         set_up()

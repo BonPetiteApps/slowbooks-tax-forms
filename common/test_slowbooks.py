@@ -47,7 +47,7 @@ class Reader(unittest.TestCase):
         self.assertEqual(self.books.asked, ["/ok?year=2027"])
 
     def test_never_follows_a_redirect(self):
-        with self.assertRaisesRegex(SystemExit, "another address"):
+        with self.assertRaisesRegex(SystemExit, "another URL"):
             self.books.get("/away")
         self.assertEqual(len(Handler.seen), 1)
 
