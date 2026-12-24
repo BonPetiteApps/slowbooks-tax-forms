@@ -1,0 +1,30 @@
+{
+  "company": {
+    "name": "Maple Street Rentals Inc",
+    "address": "12 Maple St",
+    "address2": "",
+    "city": "Springfield",
+    "state": "ID",
+    "zip": "83800",
+    "ein": "12-3456789"
+  },
+  "contact": {
+    "name": "Jordan Owner",
+    "phone": "208-555-0100",
+    "email": "jordan@example.com"
+  },
+  "combined_states": [
+    "ID"
+  ],
+  "state_accounts": {},
+  "vendors": {
+    "7": {
+      "who": "Example & Counsel PLLC",
+      "box": "MISC 10"
+    },
+    "8": {
+      "who": "Hilltop Storage",
+      "box": "MISC 1"
+    }
+  }
+}

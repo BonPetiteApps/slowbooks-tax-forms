@@ -9,6 +9,8 @@ import re
 import unicodedata
 from decimal import Decimal
 
+from tax_ids import BAD_EIN, digits  # noqa: F401
+
 YEARS = {2026}  # tax years this layout was checked for
 D0 = Decimal("0")
 
@@ -25,7 +27,6 @@ RO = {"8": (12, 10), "12R": (34, 40), "12S": (45, 55), "12T": (56, 70), "12M": (
 # Amounts the layout has that this doesn't fill (territories, sick pay withheld by others): zeros
 ZERO = {"RO": (23, 275, 286, 297, 308, 319, 330, 341, 363, 374), "RT": (325,),
         "RU": (25, 355, 370, 385, 400, 415, 430, 445, 460, 475)}
-BAD_EIN = {"00", "07", "08", "09", "17", "18", "19", "28", "29", "49", "69", "70", "78", "79", "89"}
 
 
 def plain(text, keep: str = "-'") -> str:
@@ -34,10 +35,6 @@ def plain(text, keep: str = "-'") -> str:
     s = str(text or "").replace("\u2019", "'").replace(",", " ")
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     return " ".join(re.sub(rf"[^A-Za-z0-9 {re.escape(keep)}]", "", s).upper().split())
-
-
-def digits(text) -> str:
-    return re.sub(r"\D", "", str(text or ""))
 
 
 class Record:
