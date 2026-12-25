@@ -9,7 +9,7 @@ and put them on the government's own tax forms.
 | [Form 940](federal/form940/) | Yearly federal unemployment tax | SlowBooks Pro 2.33.5, IRS form 2026 |
 | [W-2 and W-3](federal/formw2/) | Yearly wages: the file SSA and Idaho take, and employees' copies | SlowBooks Pro 2.33.5, SSA's 2026 layout, IRS form 2026 |
 | [1099-NEC and 1099-MISC](federal/form1099/) | Yearly payments to vendors: the IRS's upload file, and vendors' copies | SlowBooks Pro 2.33.5, IRS forms Rev. December 2026 |
-| [Form 8825](federal/form8825/) | Rental real estate (1120-S, 1065) | SlowBooks Pro 2.33.2, IRS form Rev. December 2025 |
+| [Form 8825](federal/form8825/) | Rental real estate (1120-S, 1065) | SlowBooks Pro 2.33.5, IRS form Rev. December 2025 |
 
 The 941, 940 and 8825 come out on the real IRS form, still editable: check it, fix anything by hand,
 sign it. W-2s and 1099s come out as a file to upload, plus each person's copies on the IRS form.
