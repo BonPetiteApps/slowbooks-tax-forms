@@ -12,11 +12,27 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILINGS = ROOT / "filings"
 
 
+# a string, or a comma with nothing after it in its group or list
+TRAILING = re.compile(r'("(?:[^"\\]|\\.)*")|,(?=\s*[}\]])')
+
+
+def once(pairs: list) -> dict:
+    """JSON lets a name be there twice and keeps the last one: easy to miss."""
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f'"{k}" is there twice in one group')
+        out[k] = v
+    return out
+
+
 def load(path: pathlib.Path) -> dict:
+    """A file you may have edited: a comma after the last entry is fine."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"), parse_float=Decimal)
+        text = TRAILING.sub(lambda m: m[1] or "", path.read_text(encoding="utf-8-sig"))
+        data = json.loads(text, parse_float=Decimal, object_pairs_hook=once)
     except (OSError, ValueError) as e:
-        sys.exit(f"{path}: can't read it as JSON ({e})")
+        sys.exit(f"{path}: can't read it: {e}")
     if not isinstance(data, dict):
         sys.exit(f"{path}: it should be one group, {{ ... }}")
     return data

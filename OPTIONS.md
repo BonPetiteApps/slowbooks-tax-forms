@@ -16,7 +16,7 @@
 | Run | What it does |
 |---|---|
 | `./taxform 1099 2026 --from URL` | Reads SlowBooks, saves the figures, and makes a first try. Needs a token. |
-| *Edit `inputs.json`* (`config.json` for the 8825) | You add what SlowBooks doesn't have. |
+| *Edit `inputs.json`* | You add what SlowBooks doesn't have. |
 | `./taxform 1099 2026` | Makes everything again from the saved figures. Doesn't contact SlowBooks; run it as often as you like. |
 
 Use `--from` again only when the books have changed. It replaces `slowbooks.json` and keeps your
@@ -66,7 +66,7 @@ If your SlowBooks has one company, leave it out.
 | Option | Forms | What |
 |---|---|---|
 | `--form FILE` | 941, w2, 8825 | The blank PDF to fill. Without it: the one this folder used before, or the one in `forms/`. |
-| `--labels OUT.pdf` | 941, 8825 | Writes a copy of the blank form with what to call each box, for `inputs.json` or `config.json`. |
+| `--labels OUT.pdf` | 941, 8825 | Writes a copy of the blank form with what to call each box, for `inputs.json`. |
 | `--flatten` | 941, 8825 | Also writes a `-flat` copy with the values printed into the page. It looks the same in every viewer and can't be edited: use it to print or file. |
 
 ## One form

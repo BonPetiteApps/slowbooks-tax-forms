@@ -1,5 +1,5 @@
 """Form 8825's box map and arithmetic (Rev. December 2025): from SlowBooks' P&L by
-Class and your config to the text in each box. Run it with ./taxform 8825."""
+Class and your inputs to the text in each box. Run it with ./taxform 8825."""
 import fnmatch
 import sys
 from collections import defaultdict
@@ -108,26 +108,26 @@ def number(v, what: str) -> Decimal:
     except InvalidOperation:
         n = Decimal("NaN")
     if not n.is_finite():
-        sys.exit(f"config.json: {what} should be a number, not {v!r}")
+        sys.exit(f"inputs.json: {what} should be a number, not {v!r}")
     return n
 
 
-def check_config(cfg: dict) -> list[str]:
+def check_inputs(cfg: dict) -> list[str]:
     """Stops at what can't be used; returns the names that aren't."""
     props = cfg.get("properties")
     if not isinstance(props, list) or not all(isinstance(p, dict) for p in props) or not props:
-        sys.exit("config.json: properties should list at least one property")
+        sys.exit("inputs.json: properties should list at least one property")
     if not isinstance(cfg.get("lines"), dict):
-        sys.exit("config.json: lines should say which accounts go on which line")
+        sys.exit("inputs.json: lines should say which accounts go on which line")
     lists = [(cfg.get(k) or [], k) for k in ("allocate_by_rents", "ignore_classes", "ignore_accounts")]
     lists += [(v, f"lines {k}") for k, v in cfg["lines"].items()]
     lists += [(p.get("classes"), f"property {n}'s classes") for n, p in enumerate(props, 1)]
     for v, what in lists:
         if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
-            sys.exit(f'config.json: {what} should be a list, like ["name"]')
+            sys.exit(f'inputs.json: {what} should be a list, like ["name"]')
     bad = [ln for g in [cfg["lines"]] + [p.get("lines") or {} for p in props] for ln in g if ln not in ACCOUNT_LINES]
     if bad:
-        sys.exit(f"config.json: lines {bad} can't be set: use 2a, 2b, 3 to 14 and 17 (15 and 16 are reserved)")
+        sys.exit(f"inputs.json: lines {bad} can't be set: use 2a, 2b, 3 to 14 and 17 (15 and 16 are reserved)")
     unknown = [k for k in cfg if k not in CONFIG_KEYS and not k.startswith("_")]
     unknown += [f"{k} (property {n})" for n, p in enumerate(props, 1) for k in p
                 if k not in PROPERTY_KEYS and not k.startswith("_")]
@@ -145,7 +145,7 @@ def in_class(cls: str, wanted: list, subclasses: bool) -> bool:
 def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
     """Per property {line: whole dollars}, the detail rows, warnings, and the net of
     what was left out by class or account."""
-    warn, detail, left_out = check_config(cfg), [], defaultdict(lambda: D0)
+    warn, detail, left_out = check_inputs(cfg), [], defaultdict(lambda: D0)
     props = cfg["properties"]
     subclasses = cfg.get("include_subclasses", True)
     line_of = cfg["lines"]  # line -> [account patterns]
@@ -176,7 +176,7 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
             continue
         idx = [i for i, p in enumerate(props) if in_class(cls, p["classes"], subclasses)]
         if len(idx) > 1:
-            sys.exit(f"class {cls} belongs to more than one property in the config")
+            sys.exit(f"class {cls} belongs to more than one property in inputs.json")
         if idx:
             ln = line_for(section, account)
             if ln is None:
@@ -231,7 +231,7 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
 
     for ln, what in (("2b", "other income"), ("17", "other deductions")):
         for account, amt in sorted(guessed[ln].items()):
-            warn.append(f"'{account}' {amt:,.2f} matches no line in the config: put on {ln} ({what})")
+            warn.append(f"'{account}' {amt:,.2f} matches no line in inputs.json: put on {ln} ({what})")
 
     results, missing = [], defaultdict(list)
     for i, p in enumerate(props):
@@ -242,10 +242,10 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
         if p.get("depreciation") not in (None, ""):
             v = number(p["depreciation"], f"property {p['letter']}'s depreciation")
             L["14"] += v
-            detail.append((p["letter"], "14", "(config: depreciation)", v))
+            detail.append((p["letter"], "14", "(inputs: depreciation)", v))
         for ln, v in (p.get("lines") or {}).items():  # per-property overrides
             v = number(v, f"property {p['letter']}'s line {ln}")
-            detail.append((p["letter"], ln, f"(config: replaces the {L[ln]:,.2f} above)", v))
+            detail.append((p["letter"], ln, f"(inputs: replaces the {L[ln]:,.2f} above)", v))
             L[ln] = v
         # whole dollars per box; totals from the rounded boxes so each column foots
         W = {ln: formfill.whole_dollars(L[ln]) for ln in ["2a", "2b"] + EXPENSE_LINES}
@@ -262,14 +262,14 @@ def compute(rows: list, cfg: dict) -> tuple[list, list, list, dict]:
                 missing[k].append(p["letter"])
         results.append(W)
     for k, letters in missing.items():
-        warn.append(f"{k} not in the config for properties {', '.join(letters)}")
+        warn.append(f"{k} not in inputs.json for properties {', '.join(letters)}")
     return results, detail, warn, dict(left_out)
 
 
 # ---------------------------------------------------------------- filling
 def two_lines(address: str) -> str:
     """The address box has two lines: street, then city/state/ZIP. Break at
-    the first comma unless the config already has a line break."""
+    the first comma unless inputs.json already has a line break."""
     if "\n" in address or "," not in address:
         return address
     street, rest = address.split(",", 1)

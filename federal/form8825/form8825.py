@@ -7,7 +7,7 @@
 Each year has a folder, filings/8825-2026. In place of the year you can give a folder
 of your own, with the year in its name (~/Taxes/8825-2026). It holds:
 
-  config.json              yours: which class is which property, which accounts go on
+  inputs.json              yours: which class is which property, which accounts go on
                            which line, addresses, days, depreciation. Started for you.
   slowbooks.json           what was read from SlowBooks: the year's P&L by Class
   8825-2026.pdf            the filled form, still editable
@@ -69,7 +69,7 @@ def new_property(classes: list) -> dict:
 
 
 def starter(rows: list) -> dict:
-    """A first config: a property for each class with rents, and common account names."""
+    """A first inputs.json: a property for each class with rents, and common account names."""
     rented = {cls for section, account, cls, _ in rows
               if section in f.INCOME_SECTIONS and f.matches(account, f.LINES_STARTER["2a"])}
     tops = sorted(c for c in rented if not any(c.startswith(other + ":") for other in rented))
@@ -79,10 +79,25 @@ def starter(rows: list) -> dict:
             "line21": "", "line22a": "", "line22b": []}
 
 
-def start_config(folder: pathlib.Path, year: int, rows: list) -> str:
-    """A new folder's config.json: the last year's, without that year's own figures."""
-    earlier = [(year_of(p.parent.name), p) for p in folder.parent.glob("8825*/config.json")
-               if (year_of(p.parent.name) or year) < year]
+def inputs_in(folder: pathlib.Path) -> pathlib.Path:
+    """The folder's inputs.json, which was called config.json at first."""
+    new, old = folder / "inputs.json", folder / "config.json"
+    return old if old.exists() and not new.exists() else new
+
+
+def rename_config(folder: pathlib.Path) -> None:
+    old, new = folder / "config.json", folder / "inputs.json"
+    if old.exists() and new.exists():
+        print(f"check: {short(old)} isn't used: inputs.json is there too")
+    elif old.exists():
+        old.rename(new)
+        print(f"renamed {short(old)} to inputs.json, as the other forms call it")
+
+
+def start_inputs(folder: pathlib.Path, year: int, rows: list) -> str:
+    """A new folder's inputs.json: the last year's, without that year's own figures."""
+    earlier = [(year_of(d.name), inputs_in(d)) for d in folder.parent.glob("8825*")
+               if (year_of(d.name) or year) < year and inputs_in(d).exists()]
     if earlier:
         _, last = max(earlier)
         cfg = load(last)
@@ -94,7 +109,7 @@ def start_config(folder: pathlib.Path, year: int, rows: list) -> str:
     else:
         cfg = starter(rows)
         said = "a start: check that each property is one property"
-    write_json(folder / "config.json", cfg)
+    write_json(folder / "inputs.json", cfg)
     return said
 
 
@@ -110,7 +125,7 @@ def worksheet(about: list, cfg: dict, results: list, detail: list, left_out: dic
     out += [f"{'All':<4}{a:>12,}{b:>12,}{c:>15,}{d:>12,}", "",
             "Every amount behind these, by line and account, is in the detail.csv beside this file.", "",
             "From SlowBooks' net income to the form"]
-    placed = sum((v if ln in ("2a", "2b") else -v for _, ln, acct, v in detail if not acct.startswith("(config")),
+    placed = sum((v if ln in ("2a", "2b") else -v for _, ln, acct, v in detail if not acct.startswith("(inputs")),
                  Decimal(0))
     out += [f"{total:>16,.2f}  SlowBooks' net income, all classes"]
     out += [f"{-v:>16,.2f}  left out: {k}" for k, v in sorted(left_out.items())]
@@ -143,12 +158,12 @@ def write_forms(folder: pathlib.Path, name: str, form: str, sets: list, a) -> li
 
 
 def fill(folder: pathlib.Path, year: int, a) -> None:
-    saved, config = folder / "slowbooks.json", folder / "config.json"
+    saved, inputs = folder / "slowbooks.json", folder / "inputs.json"
     if not saved.exists():
         sys.exit(f"nothing read from SlowBooks in {short(folder)} yet: add --from and SlowBooks' URL")
-    if not config.exists():
-        sys.exit(f"no config.json in {short(folder)}: read SlowBooks again with --from to get a new one")
-    data, cfg = load(saved), load(config)
+    if not inputs.exists():
+        sys.exit(f"no inputs.json in {short(folder)}: read SlowBooks again with --from to get a new one")
+    data, cfg = load(saved), load(inputs)
     if (data["start_date"], data["end_date"]) != (f"{year}-01-01", f"{year}-12-31"):
         sys.exit(f"{short(saved)} is for {data['start_date']} to {data['end_date']}, not {year}")
     form = blank_form(folder, "f8825", a.form)
@@ -163,7 +178,7 @@ def fill(folder: pathlib.Path, year: int, a) -> None:
     rows = f.book_rows(data)
     results, detail, warn, left_out = f.compute(rows, cfg)
     if cfg.get("year") and str(cfg["year"]) != str(year):
-        warn.insert(0, f"config.json says year {cfg['year']} but this is {year}")
+        warn.insert(0, f"inputs.json says year {cfg['year']} but this is {year}")
     total = Decimal(str(data["total_net_income"]))
     if sum((f.net(s, amt) for s, _, _, amt in rows), Decimal(0)) != total:
         warn.insert(0, "SlowBooks' accounts don't add up to its own net income: don't use this until you know why")
@@ -183,7 +198,7 @@ def fill(folder: pathlib.Path, year: int, a) -> None:
         addr = {p["letter"]: (p.get("address") or "").replace("\n", ", ") for p in cfg["properties"]}
         order = list(addr)
         for letter, ln, account, v in sorted(detail, key=lambda d: (order.index(d[0]), f.LINES.index(d[1]),
-                                                                    d[2].startswith("(config"), d[2])):
+                                                                    d[2].startswith("(inputs"), d[2])):
             w.writerow([letter, addr[letter], ln, account, f"{v:.2f}"])
     out[-1].write_text(worksheet(about, cfg, results, detail, left_out, total, warn), encoding="utf-8")
     kept = folder / "f8825-blank.pdf"
@@ -227,6 +242,7 @@ def main():
         return
 
     folder, year = folder_for(a.year)
+    rename_config(folder)
     if a.address:
         formfill.need_form(str(blank_form(folder, "f8825", a.form)))  # before asking for a token
         books = slowbooks.SlowBooks(slowbooks.base_address(a.address), slowbooks.ask_token(), a.company)
@@ -238,9 +254,9 @@ def main():
         write_json(folder / "slowbooks.json", data)
         print(f"read {year} from SlowBooks{' (' + books.served + ')' if books.served else ''}. "
               "You can revoke the token now")
-        if not (folder / "config.json").exists():
-            said = start_config(folder, year, f.book_rows(data))
-            print(f"made {short(folder / 'config.json')} ({said}). Fill it in, then run this again without --from")
+        if not (folder / "inputs.json").exists():
+            said = start_inputs(folder, year, f.book_rows(data))
+            print(f"made {short(folder / 'inputs.json')} ({said}). Fill it in, then run this again without --from")
     fill(folder, year, a)
 
 

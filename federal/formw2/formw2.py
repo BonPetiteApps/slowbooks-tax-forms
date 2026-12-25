@@ -49,13 +49,29 @@ def folder_for(given: str) -> tuple[pathlib.Path, int]:
     return folder, int(m[1])
 
 
+def paid_in(books, year: int, w2s: list[dict]) -> dict:
+    """The states each one-state employee's paychecks were in. The W-2 doesn't say, and
+    their work state may have changed since; the state unemployment figures go by paycheck."""
+    ask = {str(w["employee_id"]) for w in w2s if fig.one_state(w)}
+    maybe = {str(s or "").strip().upper() for w in w2s for s in (
+        (w["employee"] or {}).get("work_state"), (w["employee"] or {}).get("state"), *(x["state"] for x in w.get("states") or []))}
+    out: dict[str, list[str]] = {i: [] for i in sorted(ask, key=int)}
+    for st in sorted(maybe - {""}) if ask else []:
+        there = {str(e["employee_id"]) for q in (1, 2, 3, 4)
+                 for e in books.get("/api/tax-forms/sui", year=year, quarter=q, state=st)["employees"]}
+        for i in there & ask:
+            out[i].append(st)
+    return out
+
+
 def read(books, year: int) -> dict:
     w2 = books.get("/api/tax-forms/w2", year=year)
+    states = paid_in(books, year, w2["w2"])
     quarters = [books.get("/api/tax-forms/941", year=year, quarter=q) for q in (1, 2, 3, 4)]
     version = books.get("/health").get("version")
     return {"read": datetime.now().astimezone().isoformat(timespec="seconds"),
             "from": books.base, "company_file": books.served, "slowbooks_version": version,
-            "requests": books.asked, **w2, "quarters": [{k: q[k] for k in QUARTER} for q in quarters]}
+            "requests": books.asked, **w2, "paid_in": states, "quarters": [{k: q[k] for k in QUARTER} for q in quarters]}
 
 
 def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
@@ -73,9 +89,11 @@ def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
     inp, was = {**fig.STARTER, **old}, old.get("employees") or {}
     if not old:
         used = {(w["employee"] or {}).get("work_state") for w in data["w2"]}
+        used |= {st for states in (data.get("paid_in") or {}).values() for st in states}
+        used |= {s["state"] for w in data["w2"] for s in w.get("states") or []}
         inp["states"] = {st: dict.fromkeys(m.NEEDS, "") for st, m in STATES.items() if st in used}
     inp["employees"] = {
-        str(w["employee_id"]): {"who": "", "middle": "", "suffix": "", **was.get(str(w["employee_id"]), {}),
+        str(w["employee_id"]): {"who": "", "middle": "", "suffix": "", **{k: v for k, v in was.get(str(w["employee_id"]), {}).items() if k != "work_state"},
                                 **{"who": (w["employee"] or {}).get("name"), "boxes": {}}} for w in data["w2"]}
     write_json(folder / "inputs.json", inp)
     return said

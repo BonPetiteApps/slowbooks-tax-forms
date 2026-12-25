@@ -39,7 +39,7 @@ Paste the token when asked (nothing shows as you paste). It makes a folder, `fil
 
 | File | What |
 |---|---|
-| `config.json` | Yours to fill in (next step) |
+| `inputs.json` | Yours to fill in (next step) |
 | `slowbooks.json` | What was read: each account's total per class, for **all** your classes |
 | `8825-2026.pdf` | The form, still editable. Properties A–D are on page 1, E–H on page 2 |
 | `8825-2026-detail.csv` | Every amount behind every box, by property, line and account |
@@ -52,12 +52,12 @@ other, add `--basis cash` or `--basis accrual`. The worksheet says which was use
 To keep your filings somewhere else, give a folder with the year in its name instead:
 `./taxform 8825 ~/Taxes/8825-2026 --from ...`
 
-## 3. Fill in `config.json`
+## 3. Fill in `inputs.json`
 
 The first one is a start: a property for each class with an account named "Rental Income...", and
 common account names for the lines. A new year starts from the last one's, without its days,
 depreciation, replaced lines, and lines 21 and 22. Here is
-[a filled-in example](examples/8825-2025/config.json).
+[a filled-in example](examples/8825-2025/inputs.json).
 
 | Setting | What |
 |---|---|

@@ -149,13 +149,66 @@ class Idaho(Case):
             {"state": "ID", "box16_state_wages": 20000, "box17_state_income_tax": 600},
             {"state": "WA", "box16_state_wages": 3456.78, "box17_state_income_tax": 0}]
         self.assertEqual(at(self.records()[9], 32, 42), "00006800000")
-        self.assertTrue(any("WA wages" in n for n in self.figures()[3]))
+        self.assertFalse(any("WA" in n for n in self.figures()[3]))  # no income tax there
+        self.data["w2"][1]["states"][1].update(state="OR", box17_state_income_tax=5)
+        self.assertTrue(any("OR wages" in n for n in self.figures()[3]))
+        self.data["w2"][1]["states"][1]["state"] = "WA"
+        self.assertTrue(any("5.00 was withheld" in n for n in self.figures()[3]))
 
     def test_what_it_needs(self):
         self.inp["states"]["ID"] = {}
         self.assertEqual(sum("states ID" in p for p in self.figures()[2]), 3)
         self.inp["states"] = {}
         self.assertTrue(any("no ID group" in n for n in self.figures()[3]))
+
+
+class WorkState(Case):
+    """Casey was paid in Idaho all year. Their work state was changed afterwards."""
+
+    def setUp(self):
+        super().setUp()
+        self.data["w2"][1]["employee"]["work_state"] = "WA"
+
+    def casey(self):
+        _, people, problems, _ = self.figures()
+        return [s["state"] for s in people[1]["states"]], "\n".join(problems)
+
+    def test_the_paychecks_state_counts(self):
+        self.data["paid_in"] = {"1": ["ID"], "2": ["ID"]}
+        self.assertEqual(self.casey(), (["ID"], ""))
+        self.data["w2"][1]["employee"]["work_state"], self.data["paid_in"]["2"] = "ID", ["WA"]  # the other way
+        self.assertEqual(self.casey(), (["WA"], ""))
+
+    def test_it_asks_when_it_cannot_tell(self):
+        for known in (None, {"2": []}, {"2": ["ID", "WA"]}):
+            self.data["paid_in"] = known
+            self.assertIn("Casey Helper: which state were they paid in", self.casey()[1])
+        self.data["w2"][1]["employee"]["work_state"], self.data["paid_in"] = "ID", {"2": []}
+        self.assertIn("ID is their work state now", self.casey()[1])  # looked, and not found there
+        self.data["w2"][1]["employee"]["work_state"] = None
+        self.assertIn("they have no work state now", self.casey()[1])
+
+    def test_the_answer(self):
+        self.inp["employees"]["2"]["work_state"] = "id"
+        self.assertEqual(self.casey(), (["ID"], ""))
+        self.assertEqual(sum(r.startswith("RS") for r in self.records()), 2)
+        self.inp["employees"]["2"]["work_state"] = "Idaho"
+        self.assertIn("two letters", self.casey()[1])
+
+    def test_no_state_wages_needs_no_answer(self):
+        self.data["w2"][1].update(box16_state_wages=0, box17_state_income_tax=0)
+        self.data["w3"].update(box16_state_wages=48000)
+        self.assertEqual(self.casey(), ([], ""))
+
+    def test_asking_slowbooks(self):
+        asked = []
+
+        class Books:
+            def get(self, path, year, quarter, state):
+                asked.append((path, state, quarter))
+                return {"employees": [{"employee_id": 1}, {"employee_id": 2}] if (state, quarter) == ("ID", 2) else []}
+        self.assertEqual(m.paid_in(Books(), 2026, self.data["w2"]), {"1": ["ID"], "2": ["ID"]})
+        self.assertEqual(asked, [("/api/tax-forms/sui", s, q) for s in ("ID", "WA") for q in (1, 2, 3, 4)])
 
 
 class Checks(Case):
@@ -238,11 +291,13 @@ class Folder(Case):
             old, new = pathlib.Path(tmp) / "w2-2026", pathlib.Path(tmp) / "w2-2027"
             old.mkdir()
             new.mkdir()
+            self.inp["employees"]["2"]["work_state"] = "ID"
             (old / "inputs.json").write_text(json.dumps(self.inp, default=str))
             self.assertIn("copied from w2-2026", m.start_inputs(new, 2027, self.data))
             got = load(new / "inputs.json")
             self.assertEqual(got["states"]["ID"], {"account": "000123456", "filing_cycle": "Q", "payments": ""})
             self.assertEqual(got["employees"]["2"]["boxes"], {})
+            self.assertNotIn("work_state", got["employees"]["2"])  # asked again each year
             self.assertEqual(got["employees"]["1"]["middle"], "Q")
 
     def test_first_year_lists_the_employees_and_state(self):

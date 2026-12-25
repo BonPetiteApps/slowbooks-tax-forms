@@ -22,6 +22,8 @@ WIDTHS = {"first": 15, "middle": 15, "last": 20, "suffix": 4, "address": 22, "ad
 # The company as this script uses it, and where each part is in inputs.json
 COMPANY = {"company": ("name", "address", "address2", "city", "state", "zip", "ein"),
            "contact": ("name", "phone", "extension", "email")}
+# No income tax on wages, so nothing to file there with W-2s
+NO_TAX = {"AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"}
 SETTINGS = ("bso_user_id", "employer_pin", "kind_of_employer", "employment_code", "closing", "resubmission_wfid")
 KINDS, EMPLOYMENT = set("FSTYN"), set("AHMQXFR")
 
@@ -78,8 +80,14 @@ def company_of(inp: dict) -> dict:
     return c
 
 
-def person_of(w2: dict, mine: dict, notes: list[str]) -> dict:
-    """One employee: SlowBooks' W-2, then what inputs.json says instead."""
+def one_state(w2: dict) -> bool:
+    """Whether the W-2 has one state's wages. SlowBooks doesn't say which state then."""
+    return not w2.get("states") and bool(Decimal(str(w2["box16_state_wages"])) or Decimal(str(w2["box17_state_income_tax"])))
+
+
+def person_of(w2: dict, mine: dict, notes: list[str], paid_in: list[str] | None, home: str) -> dict:
+    """One employee: SlowBooks' W-2, then what inputs.json says instead. paid_in: the
+    states their paychecks were in, or None if SlowBooks wasn't asked. home: the company's state."""
     b = w2["employee"] or {}
     who = b.get("name") or f"employee {w2['employee_id']}"
     e = {"id": str(w2["employee_id"]), "who": who, "last4": b.get("ssn_last_four") or "",
@@ -100,10 +108,15 @@ def person_of(w2: dict, mine: dict, notes: list[str]) -> dict:
     if w2.get("states"):
         e["states"] = [{"state": s["state"], "wages": Decimal(str(s["box16_state_wages"])),
                         "tax": Decimal(str(s["box17_state_income_tax"]))} for s in w2["states"]]
-    else:  # one state: SlowBooks doesn't say which, so it's where they work
-        one = {"state": (b.get("work_state") or "").upper(), "wages": Decimal(str(w2["box16_state_wages"])),
+    else:
+        # Their work state today may not be the one they were paid in
+        now, said = (b.get("work_state") or "").upper(), str(mine.get("work_state") or "").strip().upper()
+        known = paid_in is not None and len(paid_in) == 1
+        st = said or (paid_in[0] if known else now)
+        e["unsure"] = one_state(w2) and not said and not known and (paid_in is not None or not st or st != home)
+        one = {"state": st, "wages": Decimal(str(w2["box16_state_wages"])),
                "tax": Decimal(str(w2["box17_state_income_tax"]))}
-        e["states"] = [one] if one["wages"] or one["tax"] else []
+        e["states"] = [one] if one_state(w2) else []
     e["local"] = [{"wages": Decimal(str(x["box18_local_wages"])), "tax": Decimal(str(x["box19_local_income_tax"])),
                    "name": x["box20_locality"]} for x in w2.get("localities") or []]
 
@@ -138,7 +151,7 @@ def person_of(w2: dict, mine: dict, notes: list[str]) -> dict:
         raise InputError(f"employee {e['id']} is {who} in SlowBooks but {mine['who']} in the inputs file: "
                          "check that the entries are under the right person")
     notes += [f"{who}: '{k}' isn't a setting this script knows: ignored"
-              for k in mine if k not in PERSON and k not in ("who", "boxes")]
+              for k in mine if k not in PERSON and k not in ("who", "boxes", "work_state")]
     return e
 
 
@@ -223,9 +236,15 @@ def check_person(e: dict, year: int) -> tuple[list[str], list[str]]:
     due = b("5") * Decimal("0.0145") + max(b("5") - 200000, D0) * Decimal("0.009")
     if abs(b("6") - due) > Decimal("0.50"):
         look.append(f"{who}: box 6 is {b('6')}; box 5 makes it {due.quantize(CENT)}")
-    if any(not s["state"] for s in e["states"]) or (b("1") and not e["states"]):
-        look.append(f"{who}: no state wages (boxes 15 to 17). Is their work state set in SlowBooks?")
+    if e.get("unsure"):
+        now = f"{e['states'][0]['state']} is their work state now" if e["states"][0]["state"] else "they have no work state now"
+        bad.append(f"{who}: which state were they paid in? SlowBooks doesn't say, and {now}. "
+                   "Put work_state under employees in inputs.json, like \"work_state\": \"ID\"")
         e["states"] = [s for s in e["states"] if s["state"]]
+    elif b("1") and not e["states"]:
+        look.append(f"{who}: no state wages (boxes 15 to 17). Is their work state set in SlowBooks?")
+    if any(not re.fullmatch("[A-Z]{2}", s["state"]) for s in e["states"]):
+        bad.append(f"{who}: work_state should be two letters")
     return bad, look
 
 
@@ -237,7 +256,9 @@ def figures(data: dict, inp: dict, states: dict) -> tuple[dict, list[dict], list
     for g, known in COMPANY.items():
         notes += [f"'{k}' under {g} isn't a setting this script knows: ignored" for k in group(inp, g) if k not in known]
     c, entries = company_of(inp), group(inp, "employees")
-    people = [person_of(w, group(entries, str(w["employee_id"])), notes) for w in data["w2"]]
+    paid_in = data.get("paid_in") or {}
+    people = [person_of(w, group(entries, str(w["employee_id"])), notes, paid_in.get(str(w["employee_id"])),
+                        c["state"].upper()) for w in data["w2"]]
     notes += [f"employee {k} in the inputs file has no W-2 in SlowBooks for {year}: ignored"
               for k in entries if k not in {e["id"] for e in people}]
     problems = check_company(c)
@@ -272,6 +293,9 @@ def figures(data: dict, inp: dict, states: dict) -> tuple[dict, list[dict], list
         elif st in states:
             notes.append(f"{st} wages, but no {st} group under states in the inputs file: the wage file won't "
                          f"have {st}'s records")
+        elif st in NO_TAX:
+            if taken := sum((s["tax"] for e in people for s in e["states"] if s["state"] == st), D0):
+                notes.append(f"{st} has no income tax on wages, but {taken:,.2f} was withheld for it")
         else:
             notes.append(f"{st} wages: this script has no {st} records, so file {st} another way")
     return c, people, problems, notes

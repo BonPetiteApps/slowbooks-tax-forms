@@ -82,6 +82,7 @@ if these are the company's last W-2s), `employer_pin`, `resubmission_wfid`.
 - `middle` and `suffix`, if they're on the Social Security card. SlowBooks has no field for them.
 - `first`, `last`, `address`, `address2`, `city`, `state` or `zip`, to replace what SlowBooks has. The
   file has room for 22 characters of street address.
+- `work_state`, only if the script asks which state they were paid in, e.g. `"ID"`.
 - `boxes`: amounts SlowBooks doesn't have, or to replace one it does, e.g. `{"12TT": "150.25"}`.
 
 The names are the box numbers printed on the W-2, so there's no `--labels` as on the 941:
@@ -146,7 +147,10 @@ They show only the last four digits of the SSN, which the IRS allows on employee
   [EPB00668](https://tax.idaho.gov/document-mngr/pubs_epb00668/).
 - **Idaho takes whole dollars.** Form 967's penalty and interest are left at zero; Idaho bills them.
 - **More than one state:** the copies show all of them, but only Idaho gets records in the file.
-- **If SlowBooks shows one state,** it doesn't say which, so the script uses the employee's work state.
+- **States with no income tax** (Washington, for one): there's nothing to file there with W-2s.
+- **Which state, when there's only one?** SlowBooks' W-2 doesn't say, and an employee's work state may
+  have changed since. `--from` looks up which state their paychecks were in. When it can't tell, it
+  asks you to put `work_state` under that employee in `inputs.json`.
 - **Not handled:** corrections (W-2c), addresses outside the US, territories, household and railroad
   employers, sick pay paid by an insurer.
 
