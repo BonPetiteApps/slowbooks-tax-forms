@@ -1,0 +1,31 @@
+{
+  "deposits": "96.00",
+  "overpayment": "",
+  "trade_name": "Maple Street",
+  "state_unemployment": {
+    "states": ["ID"],
+    "covers": "all"
+  },
+  "exempt": ["fringe"],
+  "company": {
+    "name": "Maple Street Rentals Inc",
+    "address": "1 Example Rd",
+    "address2": "Suite 4",
+    "city": "Anytown",
+    "state": "ID",
+    "zip": "83800",
+    "phone": "208-555-0100",
+    "ein": "00-0000000"
+  },
+  "signer": {
+    "name": "Your Name",
+    "title": "President",
+    "phone": "208-555-0100"
+  },
+  "designee": {
+    "name": "Bob Accountant",
+    "phone": "208-555-0134",
+    "pin": "12345"
+  },
+  "lines": {}
+}

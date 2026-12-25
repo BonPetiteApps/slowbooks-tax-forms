@@ -6,7 +6,7 @@ import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = {"941": "form941", "w2": "formw2", "1099": "form1099", "8825": "form8825"}
+SCRIPTS = {"941": "form941", "940": "form940", "w2": "formw2", "1099": "form1099", "8825": "form8825"}
 
 
 class Options(unittest.TestCase):

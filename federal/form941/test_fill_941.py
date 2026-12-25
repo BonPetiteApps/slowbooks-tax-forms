@@ -4,6 +4,7 @@ import pathlib
 import unittest
 from decimal import Decimal as D
 
+import form941  # noqa: F401  first: it sets the path the others are found on
 import fill_941 as f
 import gather_941 as g
 

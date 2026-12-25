@@ -4,8 +4,8 @@ import pathlib
 import tempfile
 import unittest
 
+import form941 as m  # first: it sets the path the others are found on
 import fill_941
-import form941 as m
 import gather_941
 import worksheet_941
 from test_gather_941 import load

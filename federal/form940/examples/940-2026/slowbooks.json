@@ -1,0 +1,35 @@
+{
+  "read": "2027-01-11T09:00:00-08:00",
+  "from": "http://localhost:3001",
+  "company_file": null,
+  "slowbooks_version": "2.33.5",
+  "requests": [
+    "/api/tax-forms/940?year=2026",
+    "/api/tax-forms/w2?year=2026",
+    "/api/tax-forms/liability?year=2026&quarter=1",
+    "/api/tax-forms/liability?year=2026&quarter=2",
+    "/api/tax-forms/liability?year=2026&quarter=3",
+    "/api/tax-forms/liability?year=2026&quarter=4",
+    "/health"
+  ],
+  "form": {
+    "year": 2026,
+    "num_employees": 3,
+    "num_stubs": 60,
+    "total_payments": 77856.78,
+    "exempt_payments": 58656.78,
+    "futa_taxable_wages": 19200.0,
+    "futa_wage_base": 7000,
+    "total_futa_tax": 115.2
+  },
+  "split": {
+    "taxable": "19200.00",
+    "over_base": "57456.78"
+  },
+  "quarters": [
+    60.0,
+    36.0,
+    19.2,
+    0.0
+  ]
+}

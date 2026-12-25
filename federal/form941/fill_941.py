@@ -4,7 +4,10 @@ form941.py is the command to run. build_values() turns SlowBooks' figures and
 your inputs file into box values; labels() and field_names() make the two check
 copies.
 """
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
+
+import inputs
+from inputs import InputError, dollars_cents, money  # noqa: F401
 
 FORM_REV = "Rev. March 2026"
 P1 = "topmostSubform[0].Page1[0]."
@@ -80,36 +83,8 @@ WORKED_OUT = {"12": "line 10 less line 11", "13": "set 'deposits' instead",
 LINE_KEYS = (set(AMOUNTS) - set(WORKED_OUT)) | {"1", "16m1", "16m2", "16m3"}
 
 
-class InputError(ValueError):
-    """Something in the inputs file that can't be read as meant."""
-
-
-def money(v, what: str) -> Decimal:
-    try:
-        d = Decimal(str(v).replace(",", "").replace("$", "").strip())
-    except InvalidOperation:
-        d = Decimal("NaN")
-    if not d.is_finite():
-        raise InputError(f"{what} in the inputs file isn't an amount: {v!r}")
-    return d
-
-
-def blank(v) -> bool:
-    return v is None or (isinstance(v, str) and not v.strip())
-
-
 def tidy(inp: dict) -> dict:
-    """The inputs without their blanks: null or "" means the same as leaving it out."""
-    inp = {k: v for k, v in inp.items() if not blank(v)}
-    for k in ("lines", *GROUPS):
-        if k in inp:
-            if not isinstance(inp[k], dict):
-                raise InputError(f"'{k}' in the inputs file must be a group: \"{k}\": {{ ... }}")
-            inp[k] = {a: b for a, b in inp[k].items() if not blank(b)}
-    for k, allowed in CHOICES.items():
-        if k in inp and inp[k] not in allowed:
-            raise InputError(f"{k} in the inputs file is {inp[k]!r}: use one of {', '.join(allowed)}")
-    return inp
+    return inputs.tidy(inp, ("lines", *GROUPS), CHOICES)
 
 
 def unused_inputs(inp: dict) -> list[str]:
@@ -132,13 +107,6 @@ def unused_inputs(inp: dict) -> list[str]:
 
 
 D0 = Decimal("0")
-
-
-def dollars_cents(v: Decimal) -> tuple[str, str]:
-    v = v.quantize(Decimal("0.01"))
-    sign = "-" if v < 0 else ""
-    whole, cents = divmod(abs(v) * 100, 100)
-    return f"{sign}{int(whole):,}", f"{int(cents):02d}"
 
 
 def build_values(data: dict, inp: dict) -> tuple[dict, list[str]]:

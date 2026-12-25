@@ -4,7 +4,7 @@
 ./taxform <form> <period> [options]
 ```
 
-- **form:** `941`, `w2`, `1099` or `8825`.
+- **form:** `941`, `940`, `w2`, `1099` or `8825`.
 - **period:** the year (`2026`), or the quarter for the 941 (`2027-Q1`). It names the folder under
   `filings/`: `1099 2026` works in `filings/1099-2026`. To keep it somewhere else, give a folder with
   the period in its name: `~/Taxes/1099-2026`.
@@ -65,9 +65,9 @@ If your SlowBooks has one company, leave it out.
 
 | Option | Forms | What |
 |---|---|---|
-| `--form FILE` | 941, w2, 8825 | The blank PDF to fill. Without it: the one this folder used before, or the one in `forms/`. |
-| `--labels OUT.pdf` | 941, 8825 | Writes a copy of the blank form with what to call each box, for `inputs.json`. |
-| `--flatten` | 941, 8825 | Also writes a `-flat` copy with the values printed into the page. It looks the same in every viewer and can't be edited: use it to print or file. |
+| `--form FILE` | 941, 940, w2, 8825 | The blank PDF to fill. Without it: the one this folder used before, or the one in `forms/`. |
+| `--labels OUT.pdf` | 941, 940, 8825 | Writes a copy of the blank form with what to call each box, for `inputs.json`. |
+| `--flatten` | 941, 940, 8825 | Also writes a `-flat` copy with the values printed into the page. It looks the same in every viewer and can't be edited: use it to print or file. |
 
 ## One form
 

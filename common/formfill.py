@@ -31,18 +31,18 @@ def full_name(box) -> str:
     return ".".join(names)
 
 
-def fitted(text: str, rect) -> float:
-    """The largest Courier up to 10 points, but no smaller than 5, that fits the box.
+def fitted(text: str, rect, largest: int = 10) -> float:
+    """The largest Courier up to 10 points (or largest), but no smaller than 5, that fits the box.
     A Courier letter is 0.6 of its size wide; pypdf puts 1.4 between lines."""
     lines = text.split("\n")
     wide, high = float(rect[2] - rect[0]) - 4, float(rect[3] - rect[1])
-    size = min(10, wide / (0.6 * max(map(len, lines)) or 1), high / (1.4 * len(lines)) if len(lines) > 1 else 10)
+    size = min(largest, wide / (0.6 * max(map(len, lines)) or 1), high / (1.4 * len(lines)) if len(lines) > 1 else largest)
     return max(5, int(size * 2) / 2)
 
 
-def use_courier(writer: PdfWriter, shrink: dict | None = None) -> None:
-    """IRS instructions ask for 10-point Courier "if possible". Point every
-    text box at Courier 10, one of the fonts every PDF viewer has built in.
+def use_courier(writer: PdfWriter, shrink: dict | None = None, size: int = 10) -> None:
+    """IRS instructions ask for Courier "if possible", 10-point (12 on the 940). Point
+    every text box at it, one of the fonts every PDF viewer has built in.
     With shrink (the values), a box its text wouldn't fit gets a smaller size."""
     acro = writer._root_object["/AcroForm"]
     font = DictionaryObject({
@@ -55,12 +55,12 @@ def use_courier(writer: PdfWriter, shrink: dict | None = None) -> None:
             a = a.get_object()
             if "/DA" in a:
                 text = shrink.get(full_name(a)) if shrink else None
-                size = fitted(text, a["/Rect"]) if text else 10
-                a[NameObject("/DA")] = TextStringObject(f"{COURIER} {size:g} Tf 0 g")
+                fits = fitted(text, a["/Rect"], size) if text else size
+                a[NameObject("/DA")] = TextStringObject(f"{COURIER} {fits:g} Tf 0 g")
 
 
 def fill(form_path: str, vals: dict, font: str = "courier", flatten: bool = False,
-         shrink: bool = False) -> PdfWriter:
+         shrink: bool = False, size: int = 10) -> PdfWriter:
     reader = PdfReader(form_path)
     writer = PdfWriter(clone_from=reader)
     acro = writer._root_object["/AcroForm"]
@@ -71,7 +71,7 @@ def fill(form_path: str, vals: dict, font: str = "courier", flatten: bool = Fals
     # anyway; see the README.)
     acro[NameObject("/NeedAppearances")] = BooleanObject(False)
     if font == "courier":
-        use_courier(writer, vals if shrink else None)
+        use_courier(writer, vals if shrink else None, size)
     known = set(reader.get_fields())
     missing = [f for f in vals if f not in known]
     if missing:
