@@ -2,11 +2,15 @@
 
 The SSNs are two that SSA cancelled long ago because they were printed in advertisements.
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import tempfile
+import types
 import unittest
+from unittest import mock
 from decimal import Decimal
 
 import formw2 as m  # first: it sets the path the others are found on
@@ -162,6 +166,65 @@ class Idaho(Case):
         self.assertTrue(any("no ID group" in n for n in self.figures()[3]))
 
 
+class States(Case):
+    """Finding the modules in states/, and more than one of them at once."""
+
+    def module(self, root, folder, change=()):
+        text = (m.ROOT / "states" / "_template" / "w2_template.py").read_text()
+        for a, b in change:
+            self.assertIn(a, text)
+            text = text.replace(a, b)
+        path = root / folder / f"w2_made_up_{folder.strip('_')}.py"
+        path.parent.mkdir(parents=True)
+        path.write_text(text)
+
+    def find(self, *modules):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(m.sys, "path", list(m.sys.path)):
+            for x in modules:
+                self.module(pathlib.Path(tmp), *x)
+            return m.find_states(pathlib.Path(tmp))
+
+    def test_ours(self):
+        self.assertIn("ID", m.STATES)
+        self.assertNotIn("XX", m.STATES)  # the template
+
+    def test_a_new_folder_is_found(self):
+        real = [('"XX", "Template", "00"', '"OR", "Oregon", "41"')]
+        self.assertEqual(self.find(("a1", real), ("_a2",))["OR"].NAME, "Oregon")
+        with self.assertRaisesRegex(SystemExit, "OR is already in"):
+            self.find(("a3", real), ("a4", real))
+
+    def test_an_unfinished_one_stops(self):
+        with self.assertRaisesRegex(SystemExit, "not XX and 00"):
+            self.find(("b1",))
+        with self.assertRaisesRegex(SystemExit, "has no UPLOAD: see"):
+            self.find(("b2", [("UPLOAD =", "UPLAOD =")]))
+
+    def test_two_states_get_a_file_each(self):
+        oregon = types.SimpleNamespace(**{k: getattr(w2_idaho, k) for k in m.PARTS})
+        oregon.STATE, oregon.NAME, oregon.UPLOAD = "OR", "Oregon", "Oregon's site"
+        oregon.employee = lambda c, e, ssn: efw2.Record("RS") if efw2.in_state(e, "OR") else None
+        oregon.total = lambda c, people, year: None  # not every state has one
+        self.inp["employees"]["2"]["work_state"] = "OR"
+        self.inp["states"]["OR"] = dict(self.inp["states"]["ID"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(m.STATES, {"OR": oregon}), \
+                mock.patch.object(m, "ask_ssns", return_value=SSNS) as asked:
+            folder, said = pathlib.Path(tmp), io.StringIO()
+            (folder / "w2-2026-efw2-sent.txt").write_text("mine")
+            c, people, problems, _ = self.figures()
+            self.assertEqual(problems, [])
+            with contextlib.redirect_stdout(said):
+                m.wage_file(folder, 2026, c, people)
+            kinds = {p.name: [r[:2] for r in p.read_text().splitlines() if r[:2] in ("RS", "RV", "RW")]
+                     for p in folder.glob("*.txt")}
+            self.assertEqual((folder / "w2-2026-efw2-sent.txt").read_text(), "mine")
+        self.assertEqual(kinds, {"w2-2026-efw2.txt": ["RW", "RW"], "w2-2026-efw2-ID.txt": ["RW", "RS", "RW", "RV"],
+                                 "w2-2026-efw2-OR.txt": ["RW", "RW", "RS"], "w2-2026-efw2-sent.txt": []})
+        self.assertEqual(asked.call_count, 1)
+        self.assertIn("each state's own file to Idaho's TAP and Oregon's site", said.getvalue())
+        self.assertIn("efw2-sent.txt is from before", said.getvalue())
+
+
 class WorkState(Case):
     """Casey was paid in Idaho all year. Their work state was changed afterwards."""
 
@@ -220,7 +283,9 @@ class Checks(Case):
 
     def test_example_is_clean(self):
         self.assertEqual(self.figures()[2], [])
-        self.assertEqual(self.notes(), "Idaho Form 967: withheld 2371, paid 2300: 71 due")
+        first, second = self.figures()[3]
+        self.assertEqual(first, "Idaho Form 967: withheld 2371, paid 2300: 71 due")
+        self.assertIn("no file with them has been through Idaho's TAP", second)
 
     def test_blank_inputs_say_what_is_needed(self):
         self.inp = {}

@@ -7,10 +7,15 @@ Idaho wants its amounts in whole dollars, followed by 00 for the cents.
 from decimal import ROUND_HALF_UP, Decimal
 
 import efw2
+from figures_w2 import money
 
-CODE = "16"
+STATE, NAME, CODE = "ID", "Idaho", "16"
+UPLOAD = "Idaho's TAP"
+REPORT = "the yearly withholding report (Form 967), in whole dollars"
+TESTED = ""  # nothing uploaded yet
 CYCLES = {"M": "monthly", "B": "semimonthly", "Q": "quarterly", "Y": "yearly"}
 NEEDS = ("account", "filing_cycle", "payments")
+EACH_YEAR = ("payments",)
 D0 = Decimal("0")
 
 
@@ -18,8 +23,13 @@ def whole(v: Decimal) -> Decimal:
     return Decimal(v).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
+def clean(s: dict) -> None:
+    s["filing_cycle"] = s["filing_cycle"].upper()
+    if s["payments"]:
+        s["payments"] = str(money(s["payments"], "states ID payments"))
+
+
 def problems(s: dict) -> list[str]:
-    """s: the ID group under states in the inputs file, blanks as ""."""
     out = []
     if len(efw2.digits(s["account"])) != 9:
         out.append("states ID account: Idaho's withholding account number is 9 digits")
@@ -30,24 +40,18 @@ def problems(s: dict) -> list[str]:
     return out
 
 
-def lines(e: dict) -> list[dict]:
-    return [s for s in e["states"] if s["state"] == "ID"]
-
-
 def employee(c: dict, e: dict, ssn: str):
-    mine = lines(e)
+    mine = efw2.in_state(e, STATE)
     if not mine:
         return None
-    r = efw2.person(efw2.Record("RS").text(3, 4, CODE), 10, e, ssn)
-    r.number(150, 154, 0).number(203, 213, 0).number(214, 224, 0)
-    r.number(248, 267, int(efw2.digits(c["states"]["ID"]["account"]))).text(274, 275, CODE)
-    r.money(276, 11, whole(mine[0]["wages"])).money(287, 11, whole(mine[0]["tax"]))
-    return r.number(309, 319, 0).number(320, 330, 0)
+    account = efw2.digits(c["states"][STATE]["account"]).zfill(20)
+    r = efw2.state_employee(CODE, e, ssn, account, whole(mine["wages"]), whole(mine["tax"]))
+    return r.number(150, 154, 0)  # zeros, where SSA has blanks
 
 
 def figures(c: dict, people: list[dict]) -> dict:
     """Form 967's amounts. Negative due: a refund."""
-    mine = [s for e in people for s in lines(e)]
+    mine = [s for e in people if (s := efw2.in_state(e, STATE))]
     f = {"count": len(mine), "wages": whole(sum((s["wages"] for s in mine), D0)),
          "withheld": whole(sum((s["tax"] for s in mine), D0)), "payments": whole(Decimal(c["states"]["ID"]["payments"]))}
     f["due"] = f["withheld"] - f["payments"]
@@ -57,7 +61,7 @@ def figures(c: dict, people: list[dict]) -> dict:
 def notes(c: dict, people: list[dict]) -> list[str]:
     f, out = figures(c, people), []
     for k, name in (("wages", "wages"), ("tax", "tax")):
-        each = sum((whole(s[k]) for e in people for s in lines(e)), D0)
+        each = sum((whole(s[k]) for e in people if (s := efw2.in_state(e, STATE))), D0)
         total = f["wages" if k == "wages" else "withheld"]
         if each != total:
             out.append(f"Idaho {name}: the W-2s rounded one by one add to {each}, the total rounded is {total}. "

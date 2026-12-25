@@ -71,7 +71,7 @@ Open `inputs.json`. Here is [a filled-in example](examples/w2-2026/inputs.json).
 | `company` | `name`, `address`, `address2` (suite), `city`, `state`, `zip`, `ein`, as on your 941s. |
 | `contact` | `name`, `phone`, `email`. SSA writes here if the file has a problem. |
 | `kind_of_employer` | `"N"` unless you're a government or a 501(c) organization, as on the W-3. |
-| `states` | For Idaho, `account`, `filing_cycle` (`M`, `B` semimonthly, `Q` or `Y`) and `payments`: what you paid Idaho for the year's withholding. |
+| `states` | A group for each state with a folder in [states/](../../states/). For Idaho, `account`, `filing_cycle` (`M`, `B` semimonthly, `Q` or `Y`) and `payments`: what you paid Idaho for the year's withholding. |
 | `employees` | By SlowBooks' employee number, started for you: see below. |
 
 Only if they apply: `employment_code` (`"F"` if you file Form 944, `"A"` for 943), `closing` (`true`
@@ -146,7 +146,10 @@ They show only the last four digits of the SSN, which the IRS allows on employee
 - **Idaho's records follow its guide of October 2025,** for 2025 W-2s. Check for a newer one:
   [EPB00668](https://tax.idaho.gov/document-mngr/pubs_epb00668/).
 - **Idaho takes whole dollars.** Form 967's penalty and interest are left at zero; Idaho bills them.
-- **More than one state:** the copies show all of them, but only Idaho gets records in the file.
+- **Other states:** the copies show every state's wages, but the file has records only for states with a
+  folder in [states/](../../states/), Idaho so far. That page says how to add yours.
+- **Two of those states or more:** each gets its own file (`w2-2026-efw2-ID.txt`), and
+  `w2-2026-efw2.txt` is SSA's alone. Every file has all the employees.
 - **States with no income tax** (Washington, for one): there's nothing to file there with W-2s.
 - **Which state, when there's only one?** SlowBooks' W-2 doesn't say, and an employee's work state may
   have changed since. `--from` looks up which state their paychecks were in. When it can't tell, it

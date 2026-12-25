@@ -74,12 +74,14 @@ OPTIONS.md           every option, for every form
 common/              shared: PDF filling, reading SlowBooks, the filing folders
 federal/<form>/      one folder per form
 states/<state>/      a state's part: Idaho's W-2 records
+states/_template/    a start for another state's (untested)
 forms/               the blank PDFs you download (not in the repository)
 filings/             your quarters and years (not in the repository: back it up)
 ```
 
-Each form's folder has the script, a README and made-up examples. To adapt one for your state,
-copy the closest folder, change the box map, and add it to the list in `taxform`. Three rules:
+Each form's folder has the script, a README and made-up examples. To add
+**your state's records to the W-2 file**, start from [states/README.md](states/README.md). For another
+form, copy the closest folder, change the box map, and add it to the list in `taxform`. Three rules:
 
 1. **From outside SlowBooks only:** its API, read-only, or export files; never its code or database.
    Ask for as little as the form needs, and keep only what shows where each line came from.

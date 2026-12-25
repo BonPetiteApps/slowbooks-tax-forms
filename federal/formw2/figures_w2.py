@@ -60,7 +60,7 @@ def group(inp: dict, name: str) -> dict:
     return g
 
 
-def company_of(inp: dict) -> dict:
+def company_of(inp: dict, states: dict) -> dict:
     co, contact = group(inp, "company"), group(inp, "contact")
     c = {k: str(co.get(k) or "").strip() for k in COMPANY["company"]}
     c.update({k: str(contact.get(k) or "").strip() for k in COMPANY["contact"][1:]})
@@ -71,12 +71,11 @@ def company_of(inp: dict) -> dict:
     c["closing"] = inp.get("closing") is True
     c["states"] = {k.upper(): {a: "" if b is None else str(b).strip() for a, b in group(inp["states"], k).items()}
                    for k in group(inp, "states")}
-    for s in c["states"].values():
-        for k in ("account", "filing_cycle", "payments"):
-            s.setdefault(k, "")
-        s["filing_cycle"] = s["filing_cycle"].upper()
-        if s["payments"]:
-            s["payments"] = str(money(s["payments"], "states payments"))
+    for st, s in c["states"].items():
+        if st in states:
+            for k in states[st].NEEDS:
+                s.setdefault(k, "")
+            states[st].clean(s)
     return c
 
 
@@ -255,7 +254,7 @@ def figures(data: dict, inp: dict, states: dict) -> tuple[dict, list[dict], list
               for k in inp if k not in (*STARTER, *SETTINGS)]
     for g, known in COMPANY.items():
         notes += [f"'{k}' under {g} isn't a setting this script knows: ignored" for k in group(inp, g) if k not in known]
-    c, entries = company_of(inp), group(inp, "employees")
+    c, entries = company_of(inp, states), group(inp, "employees")
     paid_in = data.get("paid_in") or {}
     people = [person_of(w, group(entries, str(w["employee_id"])), notes, paid_in.get(str(w["employee_id"])),
                         c["state"].upper()) for w in data["w2"]]
@@ -290,6 +289,9 @@ def figures(data: dict, inp: dict, states: dict) -> tuple[dict, list[dict], list
             bad = states[st].problems(c["states"][st])
             problems += bad
             notes += [] if bad else states[st].notes(c, people)
+            if not states[st].TESTED:
+                notes.append(f"{states[st].NAME}'s records are untested: no file with them has been through "
+                             f"{states[st].UPLOAD} yet. Upload early, and look at what it says")
         elif st in states:
             notes.append(f"{st} wages, but no {st} group under states in the inputs file: the wage file won't "
                          f"have {st}'s records")
@@ -297,7 +299,8 @@ def figures(data: dict, inp: dict, states: dict) -> tuple[dict, list[dict], list
             if taken := sum((s["tax"] for e in people for s in e["states"] if s["state"] == st), D0):
                 notes.append(f"{st} has no income tax on wages, but {taken:,.2f} was withheld for it")
         else:
-            notes.append(f"{st} wages: this script has no {st} records, so file {st} another way")
+            notes.append(f"{st} wages: this script has no {st} records, so file {st} another way "
+                         "(or add them: see states/README.md)")
     return c, people, problems, notes
 
 

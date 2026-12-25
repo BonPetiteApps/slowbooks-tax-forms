@@ -12,6 +12,7 @@ your own, with the year in its name (~/Taxes/w2-2026). It holds:
   w2-2026-worksheet.txt    every box for every employee, what's missing and what to look at
   copies/                  a PDF for each employee, on the IRS's form
   w2-2026-efw2.txt         the wage file, with full SSNs: upload it, then keep it somewhere safe
+                           (with two states or more, also one for each: w2-2026-efw2-ID.txt)
 
 --from asks for an API token at a hidden prompt. It is used for reading only and is
 never saved. See the README for how to make one.
@@ -19,6 +20,7 @@ OPTIONS.md, in the main folder, explains every option.
 """
 import argparse
 import getpass
+import importlib
 import os
 import pathlib
 import re
@@ -27,18 +29,39 @@ import sys
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path[1:1] = [str(ROOT / "common"), str(ROOT / "states" / "idaho")]
+sys.path.insert(1, str(ROOT / "common"))
 import copies_w2  # noqa: E402
 import efw2  # noqa: E402
 import figures_w2 as fig  # noqa: E402
 import slowbooks  # noqa: E402
-import w2_idaho  # noqa: E402
 from filing import FILINGS, fingerprint, load, script_version, set_aside, short, write_json  # noqa: E402
 
-STATES = {"ID": w2_idaho}
+PARTS = ("STATE", "NAME", "CODE", "UPLOAD", "REPORT", "TESTED", "NEEDS", "EACH_YEAR",
+         "clean", "problems", "employee", "figures", "notes", "total")
 YEAR = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
 QUARTER = ("quarter", "federal_income_tax_withheld", "social_security_wages", "medicare_wages")
 THIS_YEAR = ("closing", "resubmission_wfid", "employer_pin")  # not carried to the next
+
+
+def find_states(root: pathlib.Path) -> dict:
+    """Each states/<state>/w2_<state>.py, by its two letters. Folders starting with _
+    (the template) are left out. states/README.md says what a module needs."""
+    out = {}
+    for path in sorted(root.glob("[!_]*/w2_*.py")):
+        sys.path.append(str(path.parent))
+        m = importlib.import_module(path.stem)
+        if missing := [k for k in PARTS if not hasattr(m, k)]:
+            sys.exit(f"{short(path)} has no {', '.join(missing)}: see states/README.md")
+        if not re.fullmatch("[A-Z]{2}", m.STATE) or m.STATE == "XX" or not re.fullmatch(r"\d\d", m.CODE) or m.CODE == "00":
+            sys.exit(f"{short(path)}: STATE is the state's two letters and CODE its two digits in SSA's list, "
+                     f"not {m.STATE} and {m.CODE}")
+        if m.STATE in out:
+            sys.exit(f"{short(path)}: {m.STATE} is already in {short(pathlib.Path(out[m.STATE].__file__))}")
+        out[m.STATE] = m
+    return out
+
+
+STATES = find_states(ROOT / "states")
 
 
 def folder_for(given: str) -> tuple[pathlib.Path, int]:
@@ -83,9 +106,10 @@ def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
     if earlier:
         last = max(earlier)[1]
         old = {k: v for k, v in load(last).items() if k not in THIS_YEAR}
-        for s in (old.get("states") or {}).values():
-            s["payments"] = ""
-        said = f"copied from {last.parent.name}, except the employees' boxes and what you paid the state"
+        for st, s in (old.get("states") or {}).items():
+            for k in STATES[st.upper()].EACH_YEAR if st.upper() in STATES else ():
+                s[k] = ""
+        said = f"copied from {last.parent.name}, except the employees' boxes and the states' amounts for the year"
     inp, was = {**fig.STARTER, **old}, old.get("employees") or {}
     if not old:
         used = {(w["employee"] or {}).get("work_state") for w in data["w2"]}
@@ -188,24 +212,37 @@ def worksheet(year: int, c: dict, people: list[dict], about: list, problems: lis
     for st in STATES:
         if st in c["states"] and not STATES[st].problems(c["states"][st]):
             f = STATES[st].figures(c, people)
-            out += ["", f"{st}: the yearly withholding report (Form 967), in whole dollars"]
+            out += ["", f"{st}: {STATES[st].REPORT}"]
             out += [f"  {k:<10}{v:>14,}" for k, v in f.items()]
     return "\n".join(out) + "\n"
 
 
 def wage_file(folder: pathlib.Path, year: int, c: dict, people: list[dict]) -> None:
-    state = STATES["ID"] if "ID" in c["states"] else None
-    data = efw2.text(efw2.build(year, c, people, ask_ssns(people), state))
-    back = efw2.read_back(data)
-    for box, v in back.items():
-        if v != fig.total(people, box):
-            sys.exit(f"box {box} in the file is {v}, not {fig.total(people, box)}: this is a bug, nothing was written")
-    path = folder / f"w2-{year}-efw2.txt"
-    private(path, data)
-    print(f"wrote {short(path)}: {len(people)} W-2s, box 1 {back['1']:,.2f}, box 2 {back['2']:,.2f}"
-          + (", with Idaho's records" if b"\r\nRS" in data else ""))
-    print("It has full Social Security numbers. Next: test it in AccuWage Online, upload it to SSA's Business "
-          "Services Online" + (", then the same file to Idaho's TAP" if b"\r\nRS" in data else ""))
+    """One file for SSA and the state. With more than one state, a file for SSA and one
+    for each state, as their total records are laid out differently."""
+    states = [m for st, m in STATES.items() if st in c["states"] and any(efw2.in_state(e, st) for e in people)]
+    if len(states) < 2:
+        files = [("", states[0] if states else None)]
+    else:
+        files = [("", None)] + [(f"-{m.STATE}", m) for m in states]
+    ssns, made = ask_ssns(people), []
+    for suffix, state in files:
+        data = efw2.text(efw2.build(year, c, people, ssns, state))
+        back = efw2.read_back(data)
+        for box, v in back.items():
+            if v != fig.total(people, box):
+                sys.exit(f"box {box} in the file is {v}, not {fig.total(people, box)}: this is a bug, nothing was written")
+        made.append((folder / f"w2-{year}-efw2{suffix}.txt", data, state))
+    for path, data, state in made:
+        private(path, data)
+        print(f"wrote {short(path)}: {len(people)} W-2s, box 1 {back['1']:,.2f}, box 2 {back['2']:,.2f}"
+              + (f", with {state.NAME}'s records" if state else ""))
+    for other in sorted(set(folder.glob(f"w2-{year}-efw2*.txt")) - {path for path, _, _ in made}):
+        print(f"check: {short(other)} is from before, not from this run: don't upload it by mistake")
+    where = "" if not states else f", then the same file to {states[0].UPLOAD}" if len(states) == 1 else (
+        ", then each state's own file to " + " and ".join(m.UPLOAD for m in states))
+    print(f"{'It has' if len(made) == 1 else 'They have'} full Social Security numbers. Next: test it in AccuWage "
+          f"Online, upload it to SSA's Business Services Online{where}")
 
 
 def main():

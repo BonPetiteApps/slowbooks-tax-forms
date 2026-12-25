@@ -85,6 +85,19 @@ def person(rec: Record, first: int, e: dict, ssn: str) -> Record:
     return address(rec, first + 63, e)
 
 
+def in_state(e: dict, state: str) -> dict | None:
+    """The employee's wages and tax for one state, or None."""
+    return next((s for s in e["states"] if s["state"] == state), None)
+
+
+def state_employee(code: str, e: dict, ssn: str, account: str, wages: Decimal, tax: Decimal) -> Record:
+    """The RS record as SSA lays it out, for a state's module to change where its guide
+    differs. Unemployment and local amounts are zeros."""
+    r = person(Record("RS").text(3, 4, code), 10, e, ssn)
+    r.number(203, 213, 0).number(214, 224, 0).text(248, 267, account).text(274, 275, code)
+    return r.money(276, 11, wages).money(287, 11, tax).number(309, 319, 0).number(320, 330, 0)
+
+
 def submitter(c: dict) -> Record:
     name = plain(c["name"], "-'&")
     r = Record("RA").text(3, 11, digits(c["ein"])).text(12, 19, c["bso_user_id"].upper())
@@ -139,8 +152,8 @@ def totals(kind: str, boxes: dict, people: list[dict]) -> Record:
 
 
 def build(year: int, c: dict, people: list[dict], ssns: dict, state=None) -> list[str]:
-    """Every record, in the order SSA asks for. state: a module from states/ with
-    employee() and total(), or None."""
+    """Every record, in the order SSA asks for. state: a module from states/, whose
+    records go in too, or None."""
     out, with_ro = [submitter(c), employer(c, year)], []
     for e in people:
         out.append(employee(e, ssns[e["id"]]))
@@ -152,8 +165,8 @@ def build(year: int, c: dict, people: list[dict], ssns: dict, state=None) -> lis
     out.append(totals("RT", RW, people))
     if with_ro:
         out.append(totals("RU", RO, with_ro))
-    if state and any(str(r).startswith("RS") for r in out):
-        out.append(state.total(c, people, year))
+    if state and any(str(r).startswith("RS") for r in out) and (rv := state.total(c, people, year)):
+        out.append(rv)
     out.append(Record("RF").number(8, 16, len(people)))
     return [str(r) for r in out]
 
