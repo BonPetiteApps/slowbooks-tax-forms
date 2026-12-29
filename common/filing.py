@@ -82,7 +82,7 @@ def older(data: dict, version: str) -> bool:
 
 def script_version() -> str:
     try:
-        r = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"],
+        r = subprocess.run(["git", "-C", str(ROOT), "describe", "--exclude=slowbooks-*", "--always", "--dirty"],
                            capture_output=True, text=True)
         return r.stdout.strip() or "unknown"
     except OSError:
