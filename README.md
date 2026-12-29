@@ -7,7 +7,7 @@ and put them on the government's own tax forms.
 |---|---|---|
 | [Form 941](federal/form941/) | Quarterly payroll | SlowBooks Pro 2.34.0, IRS form Rev. March 2026 |
 | [Form 940](federal/form940/) | Yearly federal unemployment tax | SlowBooks Pro 2.34.0, IRS form 2026 |
-| [W-2 and W-3](federal/formw2/) | Yearly wages: the file SSA and Idaho take, and employees' copies | SlowBooks Pro 2.34.0, SSA's 2026 layout, IRS form 2026 |
+| [W-2 and W-3](federal/formw2/) | Yearly wages: the file SSA, Idaho and Illinois take, and employees' copies | SlowBooks Pro 2.34.0, SSA's 2026 layout, IRS form 2026 |
 | [1099-NEC and 1099-MISC](federal/form1099/) | Yearly payments to vendors: the IRS's upload file, and vendors' copies | SlowBooks Pro 2.34.0, IRS forms Rev. December 2026 |
 | [Form 8825](federal/form8825/) | Rental real estate (1120-S, 1065) | SlowBooks Pro 2.34.0, IRS form Rev. December 2025 |
 
@@ -84,7 +84,7 @@ taxform              runs a form's script: ./taxform 941 ...
 OPTIONS.md           every option, for every form
 common/              shared: PDF filling, reading SlowBooks, the filing folders
 federal/<form>/      one folder per form
-states/<state>/      a state's part: Idaho's W-2 records
+states/<state>/      a state's part: its W-2 records
 states/_template/    a start for another state's (untested)
 forms/               the blank PDFs you download (not in the repository)
 filings/             your quarters and years (not in the repository: back it up)

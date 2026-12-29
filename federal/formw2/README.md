@@ -23,6 +23,9 @@ For four or five employees you can also type the W-2s into SSA's site by hand. I
   allow at least two weeks. The file needs your 8-character BSO User ID; it stands as your signature.
 - **Idaho:** you need your 9-digit withholding account number and access to
   [TAP](https://tax.idaho.gov/gotoTAP).
+- **Illinois:** you need your withholding account number, and to
+  [register as a W-2 transmitter](https://tax.illinois.gov/programs/electronicservices/electronicw2.html)
+  at least one business day before you send a file.
 - **Download the W-2 for the right year** into `forms/`:
   [fw2--2026.pdf](https://www.irs.gov/pub/irs-prior/fw2--2026.pdf). The one on the IRS's main W-2
   page is already next year's.
@@ -69,7 +72,7 @@ Open `inputs.json`. Here is [a filled-in example](examples/w2-2026/inputs.json).
 | `company` | `name`, `address`, `address2` (suite), `city`, `state`, `zip`, `ein`, as on your 941s. |
 | `contact` | `name`, `phone`, `email`. SSA writes here if the file has a problem. |
 | `kind_of_employer` | `"N"` unless you're a government or a 501(c) organization, as on the W-3. |
-| `states` | A group for each state with a folder in [states/](../../states/). For Idaho, `account`, `filing_cycle` (`M`, `B` semimonthly, `Q` or `Y`) and `payments`: what you paid Idaho for the year's withholding. |
+| `states` | A group for each state with a folder in [states/](../../states/). For Idaho, `account`, `filing_cycle` (`M`, `B` semimonthly, `Q` or `Y`) and `payments`: what you paid Idaho for the year's withholding. For Illinois, `account`. |
 | `employees` | By SlowBooks' employee number, started for you: see below. |
 
 Only if they apply: `employment_code` (`"F"` if you file Form 944, `"A"` for 943), `closing` (`true`
@@ -125,7 +128,9 @@ digits with SlowBooks. SlowBooks never gives a token the full number, by design.
 
 1. Test it in **AccuWage Online**, inside BSO.
 2. Upload it to **BSO**.
-3. Upload the same file to **Idaho's TAP**. SSA ignores Idaho's records.
+3. Send the same file to your state: **Idaho's TAP**, or
+   [Illinois' transmission program](https://tax.illinois.gov/programs/electronicservices/electronicw2.html).
+   SSA ignores the state's records.
 4. Give employees their copies.
 
 **Print the copies double-sided,** flipped on the long edge, so each has its instructions on the back.
@@ -144,8 +149,12 @@ They show only the last four digits of the SSN, which the IRS allows on employee
 - **Idaho's records follow its guide of October 2025,** for 2025 W-2s. Check for a newer one:
   [EPB00668](https://tax.idaho.gov/document-mngr/pubs_epb00668/).
 - **Idaho takes whole dollars.** Form 967's penalty and interest are left at zero; Idaho bills them.
+- **Illinois' records follow IDR-986 of October 2026, and nobody has sent a file with them yet.** Send a test
+  first: Illinois gives you a separate password for that. Its guide doesn't say how to write the account
+  number, so if the test is refused, try it with and without the 3-digit sequence number. You haven't
+  filed until Illinois' acknowledgement says "Accepted", and you have to go and get that yourself.
 - **Other states:** the copies show every state's wages, but the file has records only for states with a
-  folder in [states/](../../states/), Idaho so far. That page says how to add yours.
+  folder in [states/](../../states/), Idaho and Illinois so far. That page says how to add yours.
 - **Two of those states or more:** each gets its own file (`w2-2026-efw2-ID.txt`), and
   `w2-2026-efw2.txt` is SSA's alone. Every file has all the employees.
 - **States with no income tax** (Washington, for one): there's nothing to file there with W-2s.

@@ -13,6 +13,7 @@ there's no list to add it to.
 | State | Folder | Follows | Accepted by the state? |
 |---|---|---|---|
 | Idaho | [idaho](idaho/) | EPB00668, October 2, 2025 | Not tried yet |
+| Illinois | [illinois](illinois/) | IDR-986, October 2026 | Not tried yet |
 | *(yours)* | [_template](_template/) | SSA's layout only | **Untested. It isn't for any real state.** |
 
 ## Before you start
