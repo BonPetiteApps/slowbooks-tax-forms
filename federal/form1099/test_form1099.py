@@ -130,7 +130,9 @@ class Who(Case):
         kept = m.by_account(rows)
         self.assertEqual(kept, {"Checking": D("15.00"), "Checking (Enter Expenses)": D("7.00")})
         self.data["vendors"][0]["paid_from"] = kept
-        self.assertTrue(any("never counts Enter Expenses" in n for n in self.figures()[3]))
+        for version, said in (("2.33.5", True), ("2.33.6", False), ("2.34.0", False)):
+            self.data["slowbooks_version"] = version
+            self.assertEqual(any("counts Enter Expenses only from" in n for n in self.figures()[3]), said, version)
         storage = next(v for v in self.data["vendors"] if v["name"] == "Hilltop Storage")  # MISC: said even with no box or count
         storage.update(counts=0, paid_from={"Checking (Enter Expenses)": 4800})
         for box in ({}, {"8": {"box": "MISC 1"}}):
@@ -290,6 +292,10 @@ class Command(Case):
             self.assertIn("w2-2026", m.start_inputs(tmp / "1099-2026", 2026, self.data))
             got = load(tmp / "1099-2026" / "inputs.json")
             self.assertEqual((got["company"]["name"], set(got["vendors"])), ("From W-2s", {"7", "8"}))
+            self.assertEqual(got["vendors"]["8"]["box"], "")
+            self.vendor(8)["misc_box"] = "1"  # SlowBooks 2.34.0 on
+            m.start_inputs(tmp / "1099-2026", 2026, self.data)
+            self.assertEqual(load(tmp / "1099-2026" / "inputs.json")["vendors"]["8"]["box"], "MISC 1")
             self.mine(7, state_tax={"state": "ID"})
             (tmp / "1099-2026" / "inputs.json").write_text(json.dumps(self.inp, default=str))
             m.start_inputs(tmp / "1099-2027", 2027, self.data)

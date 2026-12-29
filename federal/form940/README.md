@@ -18,9 +18,8 @@ Open `940-2026.pdf` and `940-2026-worksheet.txt` in that folder. Then do the sam
 
 ## 1. Read the year
 
-Make a token in SlowBooks as an administrator, under **Settings → Users and security → API Tokens**:
-role **read-only**, with **Can read tax forms** ticked (SlowBooks 2.33.4 or later). It's the same kind
-the W-2s need, so one token does for both. Revoke it when you're done.
+[Make a read-only tax preparation token](../../README.md#the-token) in SlowBooks. Revoke it when
+you're done.
 
 With your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
 
@@ -51,7 +50,7 @@ one's, or from your newest 941's company and signer. Here is
 |---|---|
 | `deposits` | What you deposited for the year (line 13), with any overpayment brought from last year. |
 | `state_unemployment` | `states`, like `["ID"]`: where you pay state unemployment tax. And `covers`: **see below.** |
-| `exempt` | Only if line 4 has an amount, what it was: any of `"fringe"` (health insurance too), `"group_life"`, `"retirement"`, `"dependent_care"`, `"other"`. |
+| `exempt` | Only if line 4 has an amount, what it was. SlowBooks 2.34.0 says, so leave it blank unless that's wrong: any of `"fringe"` (health insurance too), `"group_life"`, `"retirement"`, `"dependent_care"`, `"other"`. |
 | `overpayment` | `"apply"` (default) or `"refund"`, if you deposited too much. |
 | `return_type` | Only if it applies: any of `"amended"`, `"successor"`, `"no_payments"`, `"final"`. |
 | `company` | `name`, `address`, `address2` (suite), `city`, `state`, `zip`, `phone`, `ein`. |

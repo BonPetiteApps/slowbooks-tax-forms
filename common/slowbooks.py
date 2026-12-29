@@ -95,9 +95,8 @@ class SlowBooks:
 def _reason(e: urllib.error.HTTPError) -> str:
     if 300 <= e.code < 400:
         return "it points to another URL. Give that one with --from if you trust it"
-    if e.code == 403:
-        return "this token isn't allowed to read it. The form's README says what kind it needs"
     try:
-        return str(json.loads(e.read())["detail"])
+        said = str(json.loads(e.read())["detail"])
     except Exception:
-        return e.reason
+        said = "this token isn't allowed to read it" if e.code == 403 else e.reason
+    return said.rstrip(".") + ". The form's README says what kind of token it needs" if e.code == 403 else said

@@ -18,5 +18,21 @@
  "total_fica_tax": 2417.4,
  "total_tax_before_adjustments": 3582.39,
  "fractions_of_cents": 0.0,
- "total_tax_liability": 3582.39
+ "total_tax_liability": 3582.39,
+ "line_1_employees": 1,
+ "line_1_opening_employees": 0,
+ "month_liability": [
+  1275.73,
+  1153.33,
+  1153.33
+ ],
+ "opening_liability": 0.0,
+ "company": {
+  "name": "Maple Street Rentals Inc",
+  "address": "1 Example Rd",
+  "city": "Anytown",
+  "state": "ID",
+  "zip": "83800",
+  "ein": "00-0000000"
+ }
 }

@@ -20,11 +20,9 @@ figures:
 
 ## 1. Make a token in SlowBooks
 
-Signed in as an administrator: **Settings → Users and security → API Tokens**. Make one with the
-role **read-only**; tick nothing else. Copy it: SlowBooks shows it once.
+[Make a read-only tax preparation token](../../README.md#the-token) in SlowBooks.
 
-A read-only token can't change anything, but it can read most of your books and settings. The
-script asks only for the year's P&L by Class and the version number, doesn't save or show the
+The script asks only for the year's P&L by Class and the version number, doesn't save or show the
 token, and refuses plain `http` to any other computer. **Revoke the token when it's done.**
 
 ## 2. Read the year

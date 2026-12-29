@@ -61,7 +61,7 @@ def read(books, year: int) -> dict:
         if s and (paid > 0 or s["total_paid"] > 0):
             out.append({**{k: v.get(k) for k in KEPT}, "is_1099": True, "type": s["vendor_1099_type"],
                         "w9": s["w9_on_file"], "counts": fig.Decimal(str(s["total_paid"])), "paid": paid,
-                        "paid_from": by_account(history["rows"])})
+                        "paid_from": by_account(history["rows"]), "misc_box": s.get("vendor_1099_misc_box")})
         elif not s and paid >= least:
             out.append({"id": v["id"], "name": v["name"], "is_1099": False, "paid": paid})
     version = books.get("/health").get("version")
@@ -73,7 +73,7 @@ def read(books, year: int) -> dict:
 
 def by_account(rows: list[dict]) -> dict:
     """What a vendor was paid from each account. Money entered on Enter Expenses is
-    apart: SlowBooks doesn't count it toward a 1099."""
+    apart: before 2.33.6, SlowBooks doesn't count it toward a 1099."""
     out: dict[str, fig.Decimal] = {}
     for r in rows:
         if not r["is_voided"]:
@@ -103,7 +103,9 @@ def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
         said = f"company copied from {w2.parent.name}"
     for v in data["vendors"]:
         if v["is_1099"] and (v["type"] or "NEC").upper() == "MISC":
-            inp["vendors"][str(v["id"])] = {"who": v["name"], "box": "", **inp["vendors"].get(str(v["id"]), {})}
+            was = inp["vendors"].get(str(v["id"]), {})
+            box = v.get("misc_box")  # SlowBooks 2.34.0 on
+            inp["vendors"][str(v["id"])] = {"who": v["name"], **was, "box": was.get("box") or (f"MISC {box}" if box else "")}
     write_json(folder / "inputs.json", inp)
     return said
 

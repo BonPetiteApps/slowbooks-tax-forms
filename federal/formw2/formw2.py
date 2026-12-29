@@ -94,7 +94,7 @@ def read(books, year: int) -> dict:
     version = books.get("/health").get("version")
     return {"read": datetime.now().astimezone().isoformat(timespec="seconds"),
             "from": books.base, "company_file": books.served, "slowbooks_version": version,
-            "requests": books.asked, **w2, "paid_in": states, "quarters": [{k: q[k] for k in QUARTER} for q in quarters]}
+            "requests": books.asked, **w2, "paid_in": states, "company": quarters[-1].get("company"), "quarters": [{k: q[k] for k in QUARTER} for q in quarters]}
 
 
 def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
@@ -116,6 +116,9 @@ def start_inputs(folder: pathlib.Path, year: int, data: dict) -> str:
         used |= {st for states in (data.get("paid_in") or {}).values() for st in states}
         used |= {s["state"] for w in data["w2"] for s in w.get("states") or []}
         inp["states"] = {st: dict.fromkeys(m.NEEDS, "") for st, m in STATES.items() if st in used}
+        if data.get("company"):  # SlowBooks 2.34.0 on
+            inp["company"] = {k: data["company"].get(k) or "" for k in fig.COMPANY["company"]}
+            said = "with SlowBooks' company details"
     inp["employees"] = {
         str(w["employee_id"]): {"who": "", "middle": "", "suffix": "", **{k: v for k, v in was.get(str(w["employee_id"]), {}).items() if k != "work_state"},
                                 **{"who": (w["employee"] or {}).get("name"), "boxes": {}}} for w in data["w2"]}
@@ -193,7 +196,8 @@ def worksheet(year: int, c: dict, people: list[dict], about: list, problems: lis
             "  12TT  overtime premium under federal law (the \"half\" of time-and-a-half), new for 2026",
             "  12TP  cash tips, with 14b, the occupation code, new for 2026     7  Social Security tips",
             "  12TA  employer contributions to a child's Trump account, new for 2026",
-            "  1     health insurance an S corporation pays for a shareholder with more than 2%",
+            "  1     health insurance an S corporation pays for a shareholder with more than 2%, unless SlowBooks' payroll",
+            "        has it as a benefit: then it's in box 1 already, and in box 14a below",
             "  10    dependent care benefits     11  nonqualified plans"]
     used = sorted({b for e in people for b, v in e["box"].items() if v} | {"1", "2", "3", "4", "5", "6"},
                   key=lambda b: (int(re.match(r"\d+", b)[0]), len(b), b))

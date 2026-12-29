@@ -40,10 +40,8 @@ too: press Return when it asks for each SSN.
 
 ## 1. Read the year
 
-Make a token in SlowBooks as an administrator, under **Settings → Users and security → API Tokens**:
-role **read-only**, with **Can read tax forms** ticked (SlowBooks 2.33.4 or later). It can't change
-anything, but it can read what's on the W-2s, and most of your books, so
-revoke it as soon as the figures are read. The script only reads.
+[Make a read-only tax preparation token](../../README.md#the-token) in SlowBooks.
+Revoke it as soon as the figures are read. The script only reads.
 
 With your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
 
@@ -101,7 +99,7 @@ time-and-a-half, and only overtime federal law requires), cash tips (`12TP`, wit
 contributions to Trump accounts (`12TA`). If anyone worked overtime, look at `12TT`.
 
 **An S corporation** that pays health insurance for a shareholder with more than 2% has to add it to
-their box 1. Check that yours is there.
+their box 1. SlowBooks' payroll does that if it's set up there as a benefit. Check that yours is there.
 
 ## 3. Check it
 

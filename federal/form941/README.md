@@ -17,21 +17,12 @@ your own figures:
 
 ## 1. Make a token in SlowBooks
 
-Signed in as an administrator: **Settings → Users and security → API Tokens**. Make one with
-the role **bookkeeper** and tick **Can run payroll**. Copy it: SlowBooks shows it once.
+[Make a read-only tax preparation token](../../README.md#the-token) in SlowBooks. **The 941 needs
+SlowBooks 2.34.0 or later:** that's when its figures got line 1's employees and line 16's months.
 
-**That token can do more than this script needs:** it could also change your daily books and
-payroll. SlowBooks 2.33.4's **Can read tax forms** isn't enough here yet, because the 941 figures
-don't have line 16's tax by month, so the script reads the pay runs for it. SlowBooks is adding the
-months to its 941, and this will change once they're released. What the script does about it:
-
-- It only ever reads: the 941 figures, the pay runs and the version number. It never asks for
-  Settings or the employee list.
-- It asks for the token at a hidden prompt, uses it, and forgets it. It isn't saved or shown.
-- It sends it only to the URL you give, and refuses plain `http` to any other computer.
-
-**Revoke the token when it's done.** You only need one for a few seconds each quarter; make a
-new one next time.
+The script reads the 941 figures and the version number, and nothing else. It never asks for a pay
+run, an employee or Settings. It asks for the token at a hidden prompt, doesn't save or show it, and
+refuses plain `http` to any other computer.
 
 ## 2. Read the quarter
 
@@ -47,13 +38,12 @@ Paste the token when asked (nothing shows as you paste). It makes a folder,
 | File | What |
 |---|---|
 | `inputs.json` | Yours to fill in (next step) |
-| `slowbooks.json` | What was read: the 941 figures, and total taxes for each pay run |
+| `slowbooks.json` | What was read: the 941 figures and your company's name, address and EIN |
 | `941-2027-Q1.pdf` | The form, still editable |
 | `941-2027-Q1-worksheet.txt` | Every line, what's on the form, and where it came from |
 | `f941-blank.pdf` | The blank form it was filled on |
 
-**No employee's name or pay is saved.** The pay runs are read to work out lines 1 and 16, and
-only each run's total taxes are kept. (If a run paid just one person, that total is theirs.)
+**No employee's name or pay is read.** (With just one employee, the totals are theirs.)
 
 To keep your filings somewhere else, give a folder with the quarter in its name instead:
 `./taxform 941 ~/Taxes/941-2027-Q1 --from ...`
@@ -61,8 +51,8 @@ To keep your filings somewhere else, give a folder with the quarter in its name 
 ## 3. Add what the figures don't have
 
 Open `inputs.json` in that folder. Everything is optional: leave what you don't need as `""`, or
-take it out. A new quarter starts from the last one's, without its deposits, overpayment and
-lines. Here is [a filled-in example](examples/941-2026-Q1/inputs.json).
+take it out. The first quarter starts with your company as SlowBooks has it; after that, each starts from the
+last one's, without its deposits, overpayment and lines. Here is [a filled-in example](examples/941-2026-Q1/inputs.json).
 
 | Setting | What |
 |---|---|
@@ -117,12 +107,11 @@ answer "where did this number come from?" later.
   sometimes mid-year. The script warns when the form's year and the figures' year differ.
 - **Line 1 (employee count):** the IRS counts employees paid for the pay period that
   *includes the 12th* of the quarter's third month (Mar 12, Jun 12, Sep 12, Dec 12). SlowBooks
-  counts everyone paid in the quarter. This script counts it the IRS's way from the pay runs
-  and says so when the two differ. To set it yourself: `"lines": {"1": n}`.
+  2.34.0 counts it that way. To set it yourself: `"lines": {"1": n}`.
 - **Overrides:** a line under `lines` replaces SlowBooks' figure. Overriding a part (say 5a)
   doesn't recompute 5e or 6; the script warns that the parts don't add up, so override those
   too. Line 10 is recomputed unless overridden; lines 12, 14 and 15 always are.
-- **Monthly liabilities** (line 16) come from paycheck pay dates. Payroll *openings* (balances
+- **Monthly liabilities** (line 16) are SlowBooks', by pay date. Payroll *openings* (balances
   brought in mid-year) count toward the quarter but can't be split by month; set `16m1`–`16m3`.
 - **How entries are written**, per the 941 instructions ("Completing and Filing"): Courier 10;
   no dollar signs; commas optional; cents always shown; zero fields left blank except lines 1,

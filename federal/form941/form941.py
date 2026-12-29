@@ -53,9 +53,9 @@ def folder_for(given: str) -> tuple[pathlib.Path, int, int]:
     return folder, *when
 
 
-def start_inputs(folder: pathlib.Path, when: tuple[int, int]) -> str:
+def start_inputs(folder: pathlib.Path, when: tuple[int, int], company: dict | None = None) -> str:
     """A new folder's inputs.json: the last quarter's, without what belongs to that
-    quarter alone, or a blank one."""
+    quarter alone, or a blank one with the company as SlowBooks has it."""
     earlier = [(period(p.parent.name), p) for p in folder.parent.glob("*/inputs.json")
                if period(p.parent.name) and period(p.parent.name) < when]
     if earlier:
@@ -63,7 +63,10 @@ def start_inputs(folder: pathlib.Path, when: tuple[int, int]) -> str:
         inp = {**load(last), **{k: fill_941.STARTER[k] for k in fill_941.THIS_QUARTER}}
         said = f"copied from {last.parent.name}, except deposits, overpayment and lines"
     else:
-        inp, said = fill_941.STARTER, "blank"
+        inp, said = {**fill_941.STARTER}, "blank"
+        if company:
+            inp["company"] = {k: company.get(k) or "" for k in inp["company"]}
+            said = "with SlowBooks' company details"
     write_json(folder / "inputs.json", inp)
     return said
 
@@ -158,7 +161,7 @@ def main():
         print(f"read {year} Q{quarter} from SlowBooks{' (' + books.served + ')' if books.served else ''}. "
               "You can revoke the token now")
         if not (folder / "inputs.json").exists():
-            print(f"made {short(folder / 'inputs.json')} ({start_inputs(folder, (year, quarter))}): "
+            print(f"made {short(folder / 'inputs.json')} ({start_inputs(folder, (year, quarter), data['form'].get('company'))}): "
                   "fill it in, then run this again without --from")
     elif a.company:
         ap.error("--company goes with --from")

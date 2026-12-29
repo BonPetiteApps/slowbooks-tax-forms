@@ -19,7 +19,7 @@ def load(name):
 
 
 def build(**inputs):
-    data = g.gather(load("tax-forms-941"), load("payroll"))
+    data = g.gather(load("tax-forms-941"))
     inputs = {"deposit_schedule": "monthly", "deposits": "3582.39", "company": COMPANY, **inputs}
     vals, warn = f.build_values(data, inputs)
     fields = {**f.AMOUNT_FIELDS, **f.MONTH_FIELDS}
@@ -60,8 +60,8 @@ class Inputs(unittest.TestCase):
         self.assertIn("company city not given", build(company={**COMPANY, "city": None})[1][0])
 
     def test_starter_file_is_all_blank(self):
-        self.assertEqual(f.build_values(g.gather(load("tax-forms-941"), load("payroll")), f.STARTER),
-                         f.build_values(g.gather(load("tax-forms-941"), load("payroll")), {}))
+        self.assertEqual(f.build_values(g.gather(load("tax-forms-941")), f.STARTER),
+                         f.build_values(g.gather(load("tax-forms-941")), {}))
 
     def test_amounts_as_people_type_them(self):
         self.assertEqual(build(deposits="$4,000.00")[0]["15"], "417.61")

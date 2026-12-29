@@ -259,11 +259,11 @@ def figures(data: dict, inp: dict) -> tuple[dict, list[dict], list[str], list[st
         v, amounts = vendor_of(sb, mine, key), amounts_of(sb, mine, who)
         if sb and not mine.get("amounts") and paid - counts >= CENT:
             how = {k: Decimal(str(x)) for k, x in (sb.get("paid_from") or {}).items()}
-            direct = any(k.endswith(EXPENSES) for k in how)
+            direct = older(data, "2.33.6") and any(k.endswith(EXPENSES) for k in how)
             notes.append(f"{who}: paid {paid:,.2f} in all, and SlowBooks counts {counts:,.2f} toward a 1099."
                          + (" From " + ", ".join(f"{k} {x:,.2f}" for k, x in how.items()) + "." if how else "")
-                         + (" SlowBooks never counts Enter Expenses. If that came from a bank account, give \"amounts\" "
-                            "with it added" if direct else
+                         + (" SlowBooks counts Enter Expenses only from 2.33.6 on. If that came from a bank account, "
+                            "update and read again, or give \"amounts\" with it added" if direct else
                             " Leaving out a card is right; leaving out a bank account may not be"))
         if not amounts:
             if counts >= 10:

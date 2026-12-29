@@ -63,6 +63,8 @@ class Lines(Case):
     def test_exempt_payments_need_a_reason(self):
         self.inp["exempt"] = []
         self.assertIn("say what it was under exempt", self.warned())
+        self.data["form"]["line_4_boxes"] = [{"box": "4a", "amount": 700}, {"box": "4c", "amount": 500}, {"box": "4b", "amount": 0}]
+        self.assertEqual((self.out()["ticks"], self.warned()), ({"fringe", "retirement"}, ""))  # SlowBooks 2.34.0 on
         self.inp["exempt"] = ["health"]
         with self.assertRaisesRegex(f.InputError, "group_life"):
             self.out()

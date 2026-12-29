@@ -13,7 +13,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.seen.append((self.path, self.headers.get("Authorization")))
         code, body = {"/ok": (200, '{"a": 1.10}'), "/away": (302, ""), "/page": (200, "<html>"),
-                      "/no": (403, "{}"), "/gone": (401, '{"detail": "The API token was revoked."}'),
+                      "/no": (403, "{}"), "/pack": (403, '{"detail": "The API token \\"x\\" is limited to the Read-only tax preparation pack."}'), "/gone": (401, '{"detail": "The API token was revoked."}'),
                       }[self.path.split("?")[0]]
         self.send_response(code)
         if code == 302:
@@ -52,7 +52,7 @@ class Reader(unittest.TestCase):
         self.assertEqual(len(Handler.seen), 1)
 
     def test_refusals_say_why(self):
-        for path, why in (("/gone", "was revoked"), ("/no", "isn't allowed"), ("/page", "didn't answer with data")):
+        for path, why in (("/gone", "was revoked"), ("/no", "isn't allowed"), ("/pack", "limited to the Read-only.*README"), ("/page", "didn't answer with data")):
             with self.assertRaisesRegex(SystemExit, why):
                 self.books.get(path)
 

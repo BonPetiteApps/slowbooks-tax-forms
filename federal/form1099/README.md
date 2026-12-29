@@ -38,8 +38,8 @@ Look at `1099-2026-worksheet.txt` and the PDFs in `copies` there.
 
 ## 1. Read the year
 
-Make a token in SlowBooks as an administrator, under **Settings → Users and security → API Tokens**,
-with the role **read-only**. Then, with your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
+[Make a read-only tax preparation token](../../README.md#the-token) in SlowBooks.
+Then, with your SlowBooks URL ([what's that?](../../OPTIONS.md#--from-which-slowbooks)):
 
 ```
 ./taxform 1099 2026 --from http://localhost:3001
@@ -56,11 +56,12 @@ Security numbers: only your user can open it. Don't put it in a shared folder.
 | `copies/` | A PDF for each vendor, with only the last four digits of their tax ID |
 
 **What counts:** SlowBooks' 1099 Summary. It leaves out payments by credit card, which the card
-company reports. **Use SlowBooks 2.33.5 or later:** earlier versions count some card payments, or miss
-what you paid a vendor ahead of their bills. The script knows which version it read and warns you.
+company reports. **Use SlowBooks 2.33.6 or later:** earlier versions count some card payments, or miss
+what you paid a vendor ahead of their bills or entered on **Enter Expenses**. The script knows which
+version it read and warns you.
 
-**What doesn't count but may need to:** payments entered on **Enter Expenses**. The script shows what each
-vendor was paid from each account when that's more than SlowBooks counts, and points these out.
+**Paid more than it counts?** The script shows what each such vendor was paid from each account, so you
+can see it was a card.
 
 ## 2. Add what SlowBooks doesn't have
 
@@ -76,7 +77,8 @@ Open `inputs.json`. Here is [a filled-in example](examples/1099-2026/inputs.json
 
 **For each vendor that needs it:**
 
-- `box`: **every MISC vendor needs this**, because SlowBooks only says "MISC". `"MISC 1"` rents,
+- `box`: **every MISC vendor needs this.** SlowBooks 2.34.0 has a box on the vendor and it's filled in
+  from there; look at it anyway. `"MISC 1"` rents,
   `"MISC 10"` settlement money to an attorney, and so on. (An attorney's fees go on `"NEC 1a"`.)
 - `amounts`: to split a vendor's payments, or use other figures:
   `{"NEC": {"1a": "6000"}, "MISC": {"1": "2450.25"}}`. Box 4 is income tax you held back.

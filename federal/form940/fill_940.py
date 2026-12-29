@@ -175,6 +175,9 @@ def work_out(data: dict, inp: dict) -> dict:
                         "don't tell how it splits. It's all on line 5. If some was exempt for another reason "
                         "(health insurance through payroll, for one), set 4 under lines")
     why = words(inp.get("exempt"), "exempt", EXEMPT)
+    if not why and "4" not in over:  # SlowBooks 2.34.0 on says which
+        said = {b["box"]: b["amount"] for b in form.get("line_4_boxes") or []}
+        why = [k for k, box in zip(EXEMPT, ("4a", "4b", "4c", "4d", "4e")) if Decimal(str(said.get(box) or 0))]
     if L["4"]:
         ticks |= set(why)
         if not why:

@@ -35,6 +35,10 @@ class Folders(unittest.TestCase):
         d = self.quarter("941-2027-Q1")
         self.assertEqual(m.start_inputs(d, (2027, 1)), "blank")
         self.assertEqual(json.loads((d / "inputs.json").read_text()), fill_941.STARTER)
+        self.assertIn("company", m.start_inputs(d, (2027, 1), {"name": "Maple", "ein": "00-0000000", "address": None}))
+        self.assertEqual(json.loads((d / "inputs.json").read_text())["company"],
+                         {**fill_941.STARTER["company"], "name": "Maple", "ein": "00-0000000"})
+        self.assertEqual(fill_941.STARTER["company"]["name"], "")
 
     def test_next_quarter_carries_over_what_stays(self):
         self.quarter("941-2026-Q3", {"trade_name": "old"})
@@ -57,7 +61,7 @@ class Folders(unittest.TestCase):
 
 class Worksheet(unittest.TestCase):
     def test_every_line_says_where_it_came_from(self):
-        data = gather_941.gather(load("tax-forms-941"), load("payroll"))
+        data = gather_941.gather(load("tax-forms-941"))
         inp = {"deposits": "4000", "deposit_schedule": "monthly", "lines": {"3": "1165.00"}}
         got = {k: (v, s) for k, v, s in worksheet_941.rows(data, inp, fill_941.build_values(data, inp)[0])}
         self.assertLessEqual(set(fill_941.AMOUNT_FIELDS) | {"1", "16m1", "16m2", "16m3", "16 total"}, set(got))
@@ -67,6 +71,19 @@ class Worksheet(unittest.TestCase):
         self.assertEqual(dict(worksheet_941.texts(fill_941.build_values(data, {"company": {"ein": "000000000"}})[0]))
                          ["company.ein"], "00-0000000")
         self.assertEqual(got["13"], ("4,000.00", "inputs.json: deposits"))
+        self.assertEqual((got["1"][1], got["16m1"][1]), ("SlowBooks: line_1_employees", "SlowBooks: month_liability"))
+
+    def test_a_quarter_saved_before_2_34(self):
+        data = gather_941.gather(load("tax-forms-941"))
+        for k in ("line_1_employees", "month_liability", "opening_liability", "company"):
+            del data["form"][k]
+        data["pay_runs"] = [{"id": 1, "period_start": "2026-03-01", "period_end": "2026-03-31", "pay_date": "2026-03-31",
+                             "in_quarter": True, "federal_tax": "1", "ss_tax": "1", "employer_ss_tax": "1",
+                             "medicare_tax": "1", "employer_medicare_tax": "1", "total": "5"}]
+        self.assertEqual(gather_941.notes(data), [])
+        text = worksheet_941.text(data, {}, fill_941.build_values(data, {})[0], [], [])
+        self.assertIn("pay runs marked *", text)
+        self.assertIn("1*    2026-03-01", text)
 
 
 if __name__ == "__main__":

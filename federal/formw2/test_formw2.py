@@ -371,6 +371,14 @@ class Folder(Case):
             got = load(pathlib.Path(tmp) / "inputs.json")
         self.assertEqual([e["who"] for e in got["employees"].values()], ["Jordan Owner", "Casey Helper"])
         self.assertEqual(set(got["states"]["ID"]), {"account", "filing_cycle", "payments"})
+        self.assertEqual(got["company"], fig.STARTER["company"])
+
+    def test_first_year_has_slowbooks_company(self):
+        self.data["company"] = {"name": "Maple", "address": None, "ein": "00-0000000"}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("company", m.start_inputs(pathlib.Path(tmp), 2026, self.data))
+            got = load(pathlib.Path(tmp) / "inputs.json")["company"]
+        self.assertEqual(got, {**fig.STARTER["company"], "name": "Maple", "ein": "00-0000000"})
 
 
 class Copies(Case):
