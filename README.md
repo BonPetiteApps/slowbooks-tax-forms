@@ -47,7 +47,9 @@ Settings, the employee list or pay runs. It does see what's on the W-2s, vendors
 reports, so **revoke it when you're done**. The scripts need it for a few seconds each time.
 
 **With an older SlowBooks** (2.33.4 to 2.33.6), every form but the 941 still works, with a **read-only** token.
-Tick **Can read tax forms** for the W-2s and the 940. The 941 needs 2.34.0.
+Tick **Can read tax forms** for the W-2s and the 940. The 941 needs 2.34.0. If you can't
+update yet, use [the version of these scripts from before that](https://github.com/BonPetiteApps/slowbooks-tax-forms/tree/slowbooks-2.33):
+its 941 works with 2.33, and its own README says which token it needs.
 
 ## Setup
 
