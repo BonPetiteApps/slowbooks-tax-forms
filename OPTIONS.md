@@ -55,8 +55,9 @@ The worksheet says which URL the figures came from. Check it, if you have more t
 One SlowBooks can hold several companies, and you pick one when you sign in. If yours does, the URL
 is the same for all of them, so this says which one to read.
 
-It's a name, not a file on your computer. Use the company file name that **Settings → Users and
-security → API Tokens** shows while you're in that company, for example `--company maple_street.db`.
+Use the company's **file name**, for example `--company maple_street.db`, not the name you see on its
+pages. To find it, open that company and go to **Settings → Users and security → API Tokens**. It's in
+the sentence **above the table**, after `X-SlowBooks-Company:`. (It isn't a file on your computer.)
 Make the token there too: a token works only in the company it was made in.
 
 If your SlowBooks has one company, leave it out.

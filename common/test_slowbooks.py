@@ -14,6 +14,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.seen.append((self.path, self.headers.get("Authorization")))
         code, body = {"/ok": (200, '{"a": 1.10}'), "/away": (302, ""), "/page": (200, "<html>"),
                       "/no": (403, "{}"), "/pack": (403, '{"detail": "The API token \\"x\\" is limited to the Read-only tax preparation pack."}'), "/gone": (401, '{"detail": "The API token was revoked."}'),
+                      "/which": (401, '{"detail": "Name the company with the X-SlowBooks-Company header."}'),
+                      "/other": (421, '{"detail": "This server does not serve that company."}'),
                       }[self.path.split("?")[0]]
         self.send_response(code)
         if code == 302:
@@ -55,6 +57,14 @@ class Reader(unittest.TestCase):
         for path, why in (("/gone", "was revoked"), ("/no", "isn't allowed"), ("/pack", "limited to the Read-only.*README"), ("/page", "didn't answer with data")):
             with self.assertRaisesRegex(SystemExit, why):
                 self.books.get(path)
+
+    def test_which_company_says_where_to_look(self):
+        for path in ("/which", "/other"):
+            with self.assertRaisesRegex(SystemExit, "(?s)company.*--company.*ABOVE"):
+                self.books.get(path)
+        with self.assertRaises(SystemExit) as e:
+            self.books.get("/gone")  # nothing to do with the company
+        self.assertNotIn("--company", str(e.exception))
 
     def test_addresses(self):
         self.assertEqual(slowbooks.base_address("localhost:3001"), "http://localhost:3001")

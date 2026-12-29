@@ -16,6 +16,12 @@ import urllib.request
 from decimal import Decimal
 from urllib.parse import urlencode, urlsplit
 
+WHICH_COMPANY = """
+
+Add --company with the company's file name, not the name you see on its pages. To find it, open that
+company in SlowBooks and go to Settings > Users and security > API Tokens. It's in the sentence ABOVE
+the table of tokens, after "X-SlowBooks-Company:". For example: --company maple_street.db
+Make the token on that same page: it works only for that company."""
 TIMEOUT = 60
 
 
@@ -99,4 +105,6 @@ def _reason(e: urllib.error.HTTPError) -> str:
         said = str(json.loads(e.read())["detail"])
     except Exception:
         said = "this token isn't allowed to read it" if e.code == 403 else e.reason
+    if e.code == 421 or (e.code == 401 and "X-SlowBooks-Company" in said):
+        return said + WHICH_COMPANY
     return said.rstrip(".") + ". The form's README says what kind of token it needs" if e.code == 403 else said
